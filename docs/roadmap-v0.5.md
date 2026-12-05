@@ -9,12 +9,12 @@
 - Liveness/readiness checks, Docker Compose, tests, and security documentation.
 
 ## V0.2 - Source ingestion
-**Implemented in `feat/v0.2-multimodal-ingestion`; pending live integration acceptance**
+**Implemented in \`feat/v0.2-multimodal-ingestion\`; pending CI and live integration acceptance**
 - Source and ParseArtifact models.
 - Private S3-compatible object storage adapter.
 - Upload API with file size/type/signature limits.
 - SHA-256 duplicate detection.
-- Docling Serve adapter and asynchronous task polling.
+- Docling Serve V1 synchronous file-conversion adapter, run asynchronously by Celery.
 - PDF, Office, image, audio, and video format allowlist.
 - Celery + Redis processing queue.
 - Optional ClamAV scanning.
