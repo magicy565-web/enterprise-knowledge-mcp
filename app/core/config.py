@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     clamav_timeout_seconds: int = 30
 
     @model_validator(mode="after")
-    def validate_production_configuration(self):
+    def validate_configuration(self):
         if self.app_env.lower() in {"production", "prod"}:
             if self.jwt_secret.startswith("dev-only-") or len(self.jwt_secret) < 32:
                 raise ValueError("JWT_SECRET must be a unique secret of at least 32 characters")
@@ -61,10 +61,14 @@ class Settings(BaseSettings):
                 raise ValueError("Production S3 credentials must be changed")
             if not self.docling_serve_url:
                 raise ValueError("DOCLING_SERVE_URL is required in production")
-            if self.clamav_required and not self.clamav_host:
-                raise ValueError("CLAMAV_HOST is required when CLAMAV_REQUIRED is enabled")
+            if not self.clamav_required:
+                raise ValueError("CLAMAV_REQUIRED must be true in production")
+        if self.clamav_required and not self.clamav_host:
+            raise ValueError("CLAMAV_HOST is required when CLAMAV_REQUIRED is enabled")
         if self.max_upload_bytes < 1024:
             raise ValueError("MAX_UPLOAD_BYTES must be at least 1024")
+        if self.docling_poll_interval_seconds <= 0 or self.docling_poll_timeout_seconds <= 0:
+            raise ValueError("Docling polling interval and timeout must be positive")
         return self
 
     @property
