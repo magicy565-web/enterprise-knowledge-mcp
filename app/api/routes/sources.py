@@ -12,7 +12,7 @@ from app.api.deps import get_current_principal, get_db_session
 from app.core.config import settings
 from app.core.security import Principal
 from app.models.company import Company
-from app.models.source import ParseArtifact, Source
+from app.models.source import Source
 from app.schemas.source import ParseArtifactRead, SourceRead
 from app.services.source_service import (
     UploadTooLargeError,
@@ -29,7 +29,7 @@ from app.workers.tasks import process_source
 router = APIRouter(tags=["sources"])
 
 
-def _enqueue(source: Source, session: AsyncSession) -> None:
+def _enqueue(source: Source) -> None:
     try:
         process_source.delay(str(source.id), str(source.tenant_id))
     except Exception as exc:
@@ -82,7 +82,7 @@ async def upload_company_source(
         return source
 
     try:
-        _enqueue(source, session)
+        _enqueue(source)
         await session.commit()
         await session.refresh(source)
     except HTTPException:
@@ -178,7 +178,7 @@ async def reprocess_source(
     source.last_error = None
     await session.commit()
     try:
-        _enqueue(source, session)
+        _enqueue(source)
         await session.commit()
         await session.refresh(source)
     except HTTPException:
