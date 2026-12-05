@@ -40,7 +40,7 @@ services:
     ports:
       - "127.0.0.1:9001:9001"
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -86,7 +86,6 @@ services:
     environment:
       DOCLING_SERVE_ENABLE_UI: "0"
       DOCLING_SERVE_API_KEY: ${DOCLING_SERVE_API_KEY:-}
-    command: ["docling-serve", "run", "--host", "0.0.0.0", "--port", "5001"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health')"]
       interval: 20s
@@ -98,12 +97,15 @@ services:
     image: clamav/clamav:1.4
     profiles: ["security"]
     restart: unless-stopped
+    volumes:
+      - clamav_data:/var/lib/clamav
     networks: [ekmcp]
 
 volumes:
   postgres_data:
   redis_data:
   minio_data:
+  clamav_data:
 
 networks:
   ekmcp:
