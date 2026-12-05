@@ -2,7 +2,7 @@
 
 A manufacturing-focused enterprise knowledge service. It turns company documents into traceable, reviewable facts that downstream agents can safely consume.
 
-> **Status:** V0.1 foundation scaffold. Document ingestion, Docling, RAGFlow, fact extraction, review workflows, and MCP tools are planned for subsequent milestones and are not implemented in this scaffold.
+> **Current milestone:** V0.2 source ingestion is implemented on the `feat/v0.2-multimodal-ingestion` branch. It is not yet merged into `main`. Docker integration and live Docling/MinIO/Redis tests remain to be verified.
 
 ## Product boundary
 
@@ -10,41 +10,59 @@ This service owns:
 
 - Company and tenant-scoped knowledge records.
 - Original source-file metadata and provenance.
-- Extracted facts, evidence, conflicts, and knowledge gaps.
-- Human verification and version history.
-- REST and MCP interfaces for downstream agents.
+- Document ingestion and parse artifacts.
+- Extracted facts, evidence, conflicts, and knowledge gaps (planned).
+- Human verification and version history (planned).
+- REST and MCP interfaces for downstream agents (MCP planned).
 
 It does not own market research, buyer-demand research, content strategy, GEO, website design, publishing, or CRM.
 
-## V0.1 implemented
+## Implemented
 
+### V0.1 foundation
 - FastAPI application and OpenAPI docs.
 - PostgreSQL async connection and SQLAlchemy models.
-- Alembic migration for the initial company table.
+- Alembic migration for companies.
 - JWT validation using an upstream-issued token.
 - Tenant-scoped company create/list/read operations.
 - Liveness and database readiness endpoints.
 - Docker Compose development deployment.
-- Tests for JWT validation and tenant-scoped reads.
+- Initial tests for JWT validation and tenant-scoped reads.
+
+### V0.2 source ingestion
+- Tenant-scoped source upload and listing APIs.
+- File extension, size, and basic signature validation.
+- SHA-256 duplicate detection per tenant/company.
+- Private S3-compatible object storage adapter (MinIO in Compose).
+- Celery + Redis ingestion queue.
+- ClamAV INSTREAM scanner integration (optional in development; require it in production).
+- Docling Serve async conversion adapter with task polling.
+- Markdown and structured JSON parse artifacts stored in object storage.
+- Source status, error tracking, and reprocessing endpoint.
+
+V0.2 does not yet extract manufacturing facts or build a RAGFlow index. Those are V0.3.
 
 ## Quick start
 
-1. Copy `.env.example` to `.env` and replace the secrets.
-2. Start the service:
+1. Copy `.env.example` to `.env`.
+2. Change `POSTGRES_PASSWORD`, `S3_SECRET_KEY`, and `JWT_SECRET`.
+3. Start the base services:
 
    ```bash
    docker compose up -d --build
    ```
 
-3. Open API docs at `http://localhost:8000/docs`.
-4. Check health:
+4. Start the Docling CPU parser (large image download):
 
    ```bash
-   curl http://localhost:8000/health/live
-   curl http://localhost:8000/health/ready
+   docker compose --profile docling up -d
    ```
 
-The compose command runs `alembic upgrade head` before starting the API.
+5. Open API docs at `http://localhost:8000/docs`.
+
+To enable malware scanning, set `CLAMAV_HOST=clamav` and `CLAMAV_REQUIRED=true`, then start `docker compose --profile security up -d`. Production deployments should require scanning.
+
+See [docs/ingestion.md](docs/ingestion.md) for service setup, API details, and status semantics.
 
 ## Authentication contract
 
@@ -66,7 +84,7 @@ python -m venv .venv
 . .venv/bin/activate
 pip install -e '.[test,dev]'
 cp .env.example .env
-# Change DATABASE_URL to a reachable PostgreSQL instance.
+# Set DATABASE_URL to a reachable PostgreSQL instance.
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
@@ -81,10 +99,11 @@ ruff check .
 ## Architecture decisions
 
 - PostgreSQL is the authoritative store for business facts and provenance.
-- RAGFlow is a derived retrieval/indexing service, not the source of truth.
+- Original files and parse artifacts live in private S3-compatible storage.
 - Docling is a replaceable document parsing adapter.
+- RAGFlow will be a derived retrieval/indexing service, not the source of truth.
 - All tenant-owned database queries must include tenant scope.
-- AI-extracted facts are unverified until a human review action changes their state.
+- AI-extracted facts must remain unverified until a human review action confirms them.
 - Raw source files are immutable evidence and must survive parser or indexing failures.
 
-See `docs/` for the architecture, data model, security contract, roadmap, and acceptance criteria.
+See `docs/` for the architecture, data model, security contract, ingestion workflow, roadmap, and acceptance criteria.
