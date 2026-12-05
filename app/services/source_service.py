@@ -64,14 +64,17 @@ def validate_upload(filename: str | None, content_type: str | None, content: byt
         ".mp3": content.startswith((b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")),
         ".mp4": len(content) >= 12 and content[4:8] == b"ftyp",
         ".mov": len(content) >= 12 and content[4:8] == b"ftyp",
+        ".webm": content.startswith(b"\x1a\x45\xdf\xa3"),
+        ".rtf": content.lstrip().startswith(b"{\\rtf"),
     }
     if suffix in signatures and not signatures[suffix]:
         raise UploadValidationError("File signature does not match its extension")
     if suffix in {".docx", ".pptx", ".xlsx", ".odt", ".ods", ".odp", ".epub", ".pages", ".numbers", ".key"}:
         if not content.startswith(b"PK\x03\x04"):
             raise UploadValidationError("Office/OpenDocument file is not a valid ZIP container")
-    if suffix == ".doc" and not content.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
-        raise UploadValidationError("Legacy Word file signature is invalid")
+    if suffix in {".doc", ".xls", ".ppt", ".msg"}:
+        if not content.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
+            raise UploadValidationError("Legacy Office file signature is invalid")
     return safe_name, resolved_type
 
 
