@@ -2,7 +2,7 @@
 
 A manufacturing-focused enterprise knowledge service. It turns company documents into traceable, reviewable facts that downstream agents can safely consume.
 
-> **Status:** V0.1 foundation scaffold. Document ingestion, Docling, RAGFlow, fact extraction, review workflows, and MCP tools are planned for subsequent milestones and are not implemented in this scaffold.
+> **Current milestone:** V0.2 source ingestion is implemented on the \`feat/v0.2-multimodal-ingestion\` branch. It is not yet merged into \`main\`. Unit and integration acceptance is still in progress; the live Docker stack has not yet been verified.
 
 ## Product boundary
 
@@ -10,81 +10,104 @@ This service owns:
 
 - Company and tenant-scoped knowledge records.
 - Original source-file metadata and provenance.
-- Extracted facts, evidence, conflicts, and knowledge gaps.
-- Human verification and version history.
-- REST and MCP interfaces for downstream agents.
+- Document ingestion and parse artifacts.
+- Extracted facts, evidence, conflicts, and knowledge gaps (planned).
+- Human verification and version history (planned).
+- REST and MCP interfaces for downstream agents (MCP planned).
 
 It does not own market research, buyer-demand research, content strategy, GEO, website design, publishing, or CRM.
 
-## V0.1 implemented
+## Implemented
 
+### V0.1 foundation
 - FastAPI application and OpenAPI docs.
 - PostgreSQL async connection and SQLAlchemy models.
-- Alembic migration for the initial company table.
+- Alembic migration for companies.
 - JWT validation using an upstream-issued token.
 - Tenant-scoped company create/list/read operations.
 - Liveness and database readiness endpoints.
 - Docker Compose development deployment.
-- Tests for JWT validation and tenant-scoped reads.
+- Initial tests for JWT validation and tenant-scoped reads.
+
+### V0.2 source ingestion
+- Tenant-scoped source upload and listing APIs.
+- File extension, size, safe filename, and basic signature validation.
+- SHA-256 duplicate detection per tenant/company.
+- Private S3-compatible object storage adapter (MinIO in Compose).
+- Celery + Redis ingestion queue.
+- ClamAV INSTREAM scanner integration (optional in development; required by production configuration).
+- Docling Serve V1 synchronous file-conversion adapter, executed asynchronously by Celery.
+- Markdown and structured JSON parse artifacts stored in object storage.
+- Source status, error tracking, and reprocessing endpoint.
+- Unit tests for upload validation, tenant scoping, and Docling API compatibility.
+
+V0.2 does not yet extract manufacturing facts or build a RAGFlow index. Those are V0.3.
 
 ## Quick start
 
-1. Copy `.env.example` to `.env` and replace the secrets.
-2. Start the service:
+1. Copy \`.env.example\` to \`.env\`.
+2. Change \`POSTGRES_PASSWORD\`, \`S3_SECRET_KEY\`, and \`JWT_SECRET\`.
+3. Start the API, database, worker, Redis, MinIO, and Docling parser together:
 
-   ```bash
-   docker compose up -d --build
-   ```
+   \`\`\`bash
+   docker compose --profile docling up -d --build
+   \`\`\`
 
-3. Open API docs at `http://localhost:8000/docs`.
-4. Check health:
+4. Open API docs at \`http://localhost:8000/docs\`.
 
-   ```bash
-   curl http://localhost:8000/health/live
-   curl http://localhost:8000/health/ready
-   ```
+The Docling CPU image is large. For GPU deployments, select a matching official Docling Serve image and configure its runtime separately.
 
-The compose command runs `alembic upgrade head` before starting the API.
+To enable malware scanning, set \`CLAMAV_HOST=clamav\` and \`CLAMAV_REQUIRED=true\`, then start:
+
+\`\`\`bash
+docker compose --profile docling --profile security up -d --build
+\`\`\`
+
+Production deployments must use unique secrets and require ClamAV scanning.
+
+See [docs/ingestion.md](docs/ingestion.md) for service setup, API details, and status semantics.
 
 ## Authentication contract
 
 The API expects a Bearer JWT issued by the platform's identity provider. Required claims:
 
-- `sub`: user UUID
-- `tenant_id`: tenant UUID
-- `iat`: issued-at timestamp
-- `exp`: expiry timestamp
-- `iss`: configured issuer
-- `aud`: configured audience
+- \`sub\`: user UUID
+- \`tenant_id\`: tenant UUID
+- \`iat\`: issued-at timestamp
+- \`exp\`: expiry timestamp
+- \`iss\`: configured issuer
+- \`aud\`: configured audience
 
 This repository intentionally does not implement user registration or token issuance. The production identity provider must sign tokens with the configured secret/key and matching claims.
 
 ## Local development
 
-```bash
+\`\`\`bash
 python -m venv .venv
 . .venv/bin/activate
 pip install -e '.[test,dev]'
 cp .env.example .env
-# Change DATABASE_URL to a reachable PostgreSQL instance.
+# Set DATABASE_URL to a reachable PostgreSQL instance.
 alembic upgrade head
 uvicorn app.main:app --reload
-```
+\`\`\`
 
 Run checks:
 
-```bash
+\`\`\`bash
 pytest -q
-ruff check .
-```
+python -m compileall -q app migrations tests
+\`\`\`
 
 ## Architecture decisions
 
 - PostgreSQL is the authoritative store for business facts and provenance.
-- RAGFlow is a derived retrieval/indexing service, not the source of truth.
+- Original files and parse artifacts live in private S3-compatible storage.
 - Docling is a replaceable document parsing adapter.
+- Celery owns the public asynchronous job lifecycle; Docling's V1 file endpoint is synchronous.
+- RAGFlow will be a derived retrieval/indexing service, not the source of truth.
 - All tenant-owned database queries must include tenant scope.
-- AI-extracted facts are unverified until a human review action changes their state.
+- AI-extracted facts must remain unverified until a human review action confirms them.
 - Raw source files are immutable evidence and must survive parser or indexing failures.
 
-See `docs/` for the architecture, data model, security contract, roadmap, and acceptance criteria.
+See \`docs/\` for the architecture, data model, security contract, ingestion workflow, roadmap, and acceptance criteria.

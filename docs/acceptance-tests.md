@@ -11,11 +11,22 @@
 - [ ] Migration applies and rolls back.
 
 ## V0.2
+- [ ] Source migration applies and rolls back on PostgreSQL.
+- [ ] Upload requires a valid Bearer token.
+- [ ] Upload rejects unsupported extensions and empty files.
+- [ ] Upload enforces the configured maximum byte size.
+- [ ] PDF/image/audio/video/Office signatures are checked where supported.
+- [ ] Company ownership is checked against the authenticated tenant.
+- [ ] Same SHA-256 does not duplicate source records within a company.
+- [ ] Original files are stored privately in S3-compatible storage.
 - [ ] Original files survive parser failure.
-- [ ] Same SHA-256 does not duplicate source records within company.
-- [ ] Upload size/type limits are enforced.
-- [ ] Parse jobs retry without duplicate artifacts.
-- [ ] Parser output retains page/block/table locators.
+- [ ] Celery task state moves queued -> processing -> parsed or failed.
+- [ ] Docling client uses the supported V1 POST /v1/convert/file endpoint with target_type=inbody.
+- [ ] Docling 4xx validation errors fail permanently; 408, 429, and server errors remain retryable.
+- [ ] Parse artifact includes Markdown, structured JSON, parser metadata, and source linkage.
+- [ ] Reprocessing does not overwrite prior parse artifacts.
+- [ ] Cross-tenant source and artifact reads return 404.
+- [ ] ClamAV clean, infected, unavailable, and disabled paths are handled explicitly.
 
 ## V0.3
 - [ ] Product values preserve units and qualifiers.
