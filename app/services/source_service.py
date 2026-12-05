@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import settings
 from app.core.security import Principal
 from app.models.company import Company
-from app.models.source import Source
+from app.models.source import ParseArtifact, Source
 from app.services.storage import S3ObjectStorage
 
 
@@ -27,7 +27,7 @@ class UploadTooLargeError(UploadValidationError):
 
 
 def _safe_filename(filename: str | None) -> str:
-    raw = Path(filename or "upload").name
+    raw = (filename or "upload").replace("\\", "/").split("/")[-1]
     cleaned = re.sub(r"[\x00-\x1f\x7f]", "", raw).strip()
     if not cleaned or cleaned in {".", ".."}:
         raise UploadValidationError("A valid filename is required")
@@ -174,3 +174,18 @@ async def list_company_sources(
         .order_by(Source.created_at.desc())
     )
     return list(result.scalars().all())
+
+
+async def latest_artifact(
+    session: AsyncSession, principal: Principal, source_id: UUID
+) -> ParseArtifact | None:
+    result = await session.execute(
+        select(ParseArtifact)
+        .where(
+            ParseArtifact.source_id == source_id,
+            ParseArtifact.tenant_id == principal.tenant_id,
+        )
+        .order_by(ParseArtifact.created_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
