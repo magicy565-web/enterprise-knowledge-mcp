@@ -1,0 +1,45 @@
+name: Python CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/**
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test,dev]"
+
+      - name: Compile Python sources
+        run: python -m compileall -q app migrations tests
+
+      - name: Run unit tests
+        env:
+          APP_ENV: test
+          JWT_SECRET: ci-test-secret-at-least-32-characters-long
+        run: pytest -q
+
+      - name: Validate Alembic migration SQL
+        env:
+          DATABASE_URL: postgresql+asyncpg://ekmcp:ci-password@localhost:5432/enterprise_knowledge
+        run: alembic upgrade head --sql
