@@ -21,7 +21,8 @@
 - [ ] Original files are stored privately in S3-compatible storage.
 - [ ] Original files survive parser failure.
 - [ ] Celery task state moves queued -> processing -> parsed or failed.
-- [ ] Docling task is polled to a terminal state and its result is stored.
+- [ ] Docling client uses the supported V1 POST /v1/convert/file endpoint with target_type=inbody.
+- [ ] Docling 4xx validation errors fail permanently; 408, 429, and server errors remain retryable.
 - [ ] Parse artifact includes Markdown, structured JSON, parser metadata, and source linkage.
 - [ ] Reprocessing does not overwrite prior parse artifacts.
 - [ ] Cross-tenant source and artifact reads return 404.
