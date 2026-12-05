@@ -14,6 +14,38 @@ services:
       timeout: 5s
       retries: 20
     networks: [ekmcp]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [ekmcp]
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2024-10-29T16-01-48Z
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-ekmcp}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-replace-this-secret}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [ekmcp]
+
   api:
     build: .
     restart: unless-stopped
@@ -21,12 +53,58 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     networks: [ekmcp]
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "--loglevel=INFO", "--queues=ingestion", "--concurrency=2"]
+    networks: [ekmcp]
+
+  docling:
+    image: quay.io/docling-project/docling-serve-cpu:v1.42.0
+    profiles: ["docling"]
+    restart: unless-stopped
+    environment:
+      DOCLING_SERVE_ENABLE_UI: "0"
+      DOCLING_SERVE_API_KEY: ${DOCLING_SERVE_API_KEY:-}
+    command: ["docling-serve", "run", "--host", "0.0.0.0", "--port", "5001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health')"]
+      interval: 20s
+      timeout: 10s
+      retries: 20
+    networks: [ekmcp]
+
+  clamav:
+    image: clamav/clamav:1.4
+    profiles: ["security"]
+    restart: unless-stopped
+    networks: [ekmcp]
+
 volumes:
   postgres_data:
+  redis_data:
+  minio_data:
+
 networks:
   ekmcp:
     driver: bridge
