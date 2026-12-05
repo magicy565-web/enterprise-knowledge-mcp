@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.source import ParseArtifact, Source
-from app.services.clamav import scan_bytes
-from app.services.docling_client import DoclingClient
+from app.services.clamav import MalwareDetectedError, scan_bytes
+from app.services.docling_client import DoclingClient, DoclingConversionError
 from app.services.storage import get_storage
 from app.workers.celery_app import celery_app
 
@@ -118,6 +118,8 @@ def process_source(self: Task, source_id: str, tenant_id: str) -> dict[str, str]
         return {"source_id": source_id, "status": "parsed"}
     except Exception as exc:
         retry_count = int(getattr(self.request, "retries", 0))
+        permanent_failure = isinstance(exc, (MalwareDetectedError, DoclingConversionError))
+        should_retry = retry_count < self.max_retries and not permanent_failure
         with Session(sync_engine) as session:
             current = session.scalar(
                 select(Source).where(
@@ -126,10 +128,10 @@ def process_source(self: Task, source_id: str, tenant_id: str) -> dict[str, str]
                 )
             )
             if current is not None:
-                current.processing_status = "queued" if retry_count < self.max_retries else "failed"
+                current.processing_status = "queued" if should_retry else "failed"
                 current.last_error = str(exc)[:1900]
                 session.commit()
         logger.exception("Source processing failed for %s", source_id)
-        if retry_count < self.max_retries:
+        if should_retry:
             raise self.retry(exc=exc, countdown=min(30 * (2**retry_count), 300))
         raise
