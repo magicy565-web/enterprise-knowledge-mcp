@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import UploadFile
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import settings
 from app.core.security import Principal
 from app.models.company import Company
-from app.models.source import ParseArtifact, Source
+from app.models.source import Source
 from app.services.storage import S3ObjectStorage
 
 
@@ -23,9 +22,13 @@ class UploadValidationError(ValueError):
     pass
 
 
+class UploadTooLargeError(UploadValidationError):
+    pass
+
+
 def _safe_filename(filename: str | None) -> str:
     raw = Path(filename or "upload").name
-    cleaned = re.sub(r"[\\x00-\\x1f\\x7f]", "", raw).strip()
+    cleaned = re.sub(r"[\x00-\x1f\x7f]", "", raw).strip()
     if not cleaned or cleaned in {".", ".."}:
         raise UploadValidationError("A valid filename is required")
     return cleaned[:512]
@@ -39,7 +42,7 @@ def validate_upload(filename: str | None, content_type: str | None, content: byt
     if not content:
         raise UploadValidationError("Empty files are not accepted")
     if len(content) > settings.max_upload_bytes:
-        raise UploadValidationError(
+        raise UploadTooLargeError(
             f"File exceeds the {settings.max_upload_bytes} byte upload limit"
         )
 
@@ -50,26 +53,24 @@ def validate_upload(filename: str | None, content_type: str | None, content: byt
     else:
         resolved_type = supplied_type
 
-    # Basic signature checks prevent obvious extension/MIME spoofing. Deep parsing
-    # remains isolated in Docling and untrusted document content is never executed.
     signatures = {
         ".pdf": content.startswith(b"%PDF-"),
-        ".png": content.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
-        ".jpg": content.startswith(b"\\xff\\xd8\\xff"),
-        ".jpeg": content.startswith(b"\\xff\\xd8\\xff"),
-        ".tif": content.startswith((b"II*\\x00", b"MM\\x00*")),
-        ".tiff": content.startswith((b"II*\\x00", b"MM\\x00*")),
+        ".png": content.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".jpg": content.startswith(b"\xff\xd8\xff"),
+        ".jpeg": content.startswith(b"\xff\xd8\xff"),
+        ".tif": content.startswith((b"II*\x00", b"MM\x00*")),
+        ".tiff": content.startswith((b"II*\x00", b"MM\x00*")),
         ".wav": content.startswith(b"RIFF") and content[8:12] == b"WAVE",
-        ".mp3": content.startswith((b"ID3", b"\\xff\\xfb", b"\\xff\\xf3", b"\\xff\\xf2")),
+        ".mp3": content.startswith((b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")),
         ".mp4": len(content) >= 12 and content[4:8] == b"ftyp",
         ".mov": len(content) >= 12 and content[4:8] == b"ftyp",
     }
     if suffix in signatures and not signatures[suffix]:
         raise UploadValidationError("File signature does not match its extension")
     if suffix in {".docx", ".pptx", ".xlsx", ".odt", ".ods", ".odp", ".epub", ".pages", ".numbers", ".key"}:
-        if not content.startswith(b"PK\\x03\\x04"):
+        if not content.startswith(b"PK\x03\x04"):
             raise UploadValidationError("Office/OpenDocument file is not a valid ZIP container")
-    if suffix == ".doc" and not content.startswith(b"\\xd0\\xcf\\x11\\xe0\\xa1\\xb1\\x1a\\xe1"):
+    if suffix == ".doc" and not content.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
         raise UploadValidationError("Legacy Word file signature is invalid")
     return safe_name, resolved_type
 
@@ -110,6 +111,7 @@ async def create_source(
         f"tenants/{principal.tenant_id}/companies/{company_id}/"
         f"sources/{source_id}/original{suffix}"
     )
+    await run_in_threadpool(storage.ensure_bucket)
     await run_in_threadpool(storage.put_bytes, storage_key, content, content_type)
 
     source = Source(
@@ -172,18 +174,3 @@ async def list_company_sources(
         .order_by(Source.created_at.desc())
     )
     return list(result.scalars().all())
-
-
-async def latest_artifact(
-    session: AsyncSession, principal: Principal, source_id: UUID
-) -> ParseArtifact | None:
-    result = await session.execute(
-        select(ParseArtifact)
-        .where(
-            ParseArtifact.source_id == source_id,
-            ParseArtifact.tenant_id == principal.tenant_id,
-        )
-        .order_by(ParseArtifact.created_at.desc())
-        .limit(1)
-    )
-    return result.scalar_one_or_none()
