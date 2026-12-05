@@ -8,14 +8,14 @@ from app.core.config import settings
 
 
 class DoclingConversionError(RuntimeError):
-    pass
+    """A non-retryable document or response error from Docling Serve."""
 
 
 class DoclingClient:
     """Client for Docling Serve's synchronous file endpoint.
 
     The public ingestion API is asynchronous because Celery owns the job lifecycle.
-    Docling Serve's current file endpoint is synchronous: POST /v1/convert/file.
+    Docling Serve's file endpoint is synchronous: POST /v1/convert/file.
     """
 
     def __init__(self) -> None:
@@ -48,7 +48,17 @@ class DoclingClient:
                 files=files,
                 data=data,
             )
-            response.raise_for_status()
+            try:
+                response.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                status_code = exc.response.status_code
+                if 400 <= status_code < 500 and status_code not in {408, 429}:
+                    detail = exc.response.text[:500]
+                    raise DoclingConversionError(
+                        f"Docling rejected the document (HTTP {status_code}): {detail}"
+                    ) from exc
+                raise
+
             try:
                 payload = response.json()
             except ValueError as exc:
