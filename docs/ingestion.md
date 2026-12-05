@@ -6,28 +6,29 @@
 2. The API validates the filename, extension, size, and basic file signature.
 3. SHA-256 is calculated; an existing file for the same tenant/company is returned instead of duplicated.
 4. The original is stored in private S3-compatible object storage.
-5. A Celery task scans the file (when ClamAV is configured), submits it to Docling Serve, polls the task, and retrieves the conversion result.
+5. A Celery task scans the file (when ClamAV is configured), submits it to Docling Serve's V1 \`POST /v1/convert/file\` endpoint, and waits for the synchronous conversion response.
 6. Markdown and structured JSON are stored as immutable parse artifacts.
 7. The source status changes to \`parsed\`; failures are retained and can be retried through the API.
 
+The user-facing API is asynchronous because the upload endpoint queues work in Celery. Docling Serve's current file-conversion endpoint is synchronous; do not call the non-existent \`/v1/convert/file/async\` route.
+
 ## Run the stack
 
-Copy \`.env.example\` to \`.env\`, change all secrets, then:
+Copy \`.env.example\` to \`.env\`, change all secrets, then start the full parser-enabled stack:
 
 \`\`\`bash
-docker compose up -d --build
-docker compose --profile docling up -d
+docker compose --profile docling up -d --build
 \`\`\`
 
-The Docling CPU image is large and is started with an explicit profile. For production, pin the Docling image to an approved release and consider a GPU deployment. The API and worker use \`DOCLING_SERVE_URL=http://docling:5001\` on the Compose network.
+The Docling CPU image is large. The API and worker use \`DOCLING_SERVE_URL=http://docling:5001\` on the Compose network. The service is configured with a 900-second maximum synchronous wait, and the client timeout is 960 seconds to allow a response margin.
 
 To enable ClamAV, set \`CLAMAV_HOST=clamav\` and \`CLAMAV_REQUIRED=true\`, then start:
 
 \`\`\`bash
-docker compose --profile security up -d
+docker compose --profile docling --profile security up -d --build
 \`\`\`
 
-If ClamAV is not configured and not required, the worker records the scan result as \`skipped\`. Production deployments should require scanning.
+If ClamAV is not configured and not required, the worker records the scan result as \`skipped\`. Production configuration requires scanning.
 
 ## API
 
