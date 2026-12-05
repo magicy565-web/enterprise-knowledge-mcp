@@ -36,7 +36,7 @@ class Settings(BaseSettings):
 
     docling_serve_url: str = "http://docling:5001"
     docling_serve_api_key: str = ""
-    docling_request_timeout_seconds: int = 900
+    docling_request_timeout_seconds: int = 960
 
     max_upload_bytes: int = 30 * 1024 * 1024
     allowed_extensions: str = (
