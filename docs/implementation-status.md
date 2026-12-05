@@ -2,7 +2,7 @@
 
 ## Current snapshot: V0.2 implementation on feature branch
 
-Branch: `feat/v0.2-multimodal-ingestion`
+Branch: \`feat/v0.2-multimodal-ingestion\`
 
 ### V0.1 implemented
 - FastAPI app, route registration, and OpenAPI schema.
@@ -16,33 +16,38 @@ Branch: `feat/v0.2-multimodal-ingestion`
 
 ### V0.2 implemented in code
 - Source and ParseArtifact SQLAlchemy models.
-- Alembic migration `0002_sources_parse_artifacts`.
+- Alembic migration \`0002_sources_parse_artifacts\`.
 - S3-compatible object storage adapter.
 - Tenant-scoped file upload, source list/read, artifact read, and reprocess routes.
-- Extension, size, basic signature validation, and SHA-256 duplicate detection.
+- Extension, size, basic signature validation, safe filename handling, and SHA-256 duplicate detection.
 - Celery + Redis ingestion worker.
-- Docling Serve async file conversion and task polling.
+- Docling Serve V1 synchronous file conversion executed inside the Celery task.
 - Markdown and structured JSON artifact persistence.
 - ClamAV INSTREAM scanner adapter.
-- V0.2 ingestion documentation and validation tests.
+- Unit tests for upload validation, tenant-scoped source queries, and Docling API compatibility.
+- GitHub Actions workflow for unit tests, compile checks, and migration SQL validation.
 
 ## Verification status
 
-Previously reported V0.1 unit tests: 6 passed in the generation environment.
+The branch and PR are open. Code has been pushed, but the V0.2 acceptance gate is not yet passed.
 
-V0.2 has not yet been verified with a live Docker Compose stack. The following remain required before calling V0.2 accepted:
-- Run the full pytest suite against the feature branch.
-- Run Ruff and Python compile checks.
+Verified from repository inspection:
+- Docling adapter uses the documented V1 \`POST /v1/convert/file\` endpoint.
+- Celery owns the asynchronous lifecycle; the Docling HTTP call is synchronous.
+- The PR has no successful CI result yet.
+
+Still required:
+- Wait for and inspect the GitHub Actions run.
 - Build API and worker Docker images.
 - Start PostgreSQL, Redis, MinIO, and Docling Serve.
 - Apply Alembic migrations against a real PostgreSQL instance.
-- Upload a real PDF and Office file, poll source status, and fetch the parse artifact.
+- Upload real PDF and Office files, poll source status, and fetch parse artifacts.
 - Verify duplicate upload behavior and cross-tenant access denial.
 - Verify ClamAV clean, infected, and unavailable paths.
 
 ## Known limitations
-- The Docling CPU image is large and is started through the optional Compose profile `docling`.
-- ClamAV is optional in development; production must set `CLAMAV_REQUIRED=true` and configure a scanner.
+- The Docling CPU image is large and is started through the optional Compose profile \`docling\`.
+- ClamAV is optional in development; production configuration requires \`CLAMAV_REQUIRED=true\` and a configured scanner.
 - No RAGFlow indexing yet.
 - No manufacturing fact extraction, evidence linking, conflict detection, or active questioning yet.
 - No MCP server tools yet.
