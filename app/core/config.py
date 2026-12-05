@@ -36,9 +36,7 @@ class Settings(BaseSettings):
 
     docling_serve_url: str = "http://docling:5001"
     docling_serve_api_key: str = ""
-    docling_poll_interval_seconds: float = 2.0
-    docling_poll_timeout_seconds: int = 900
-    docling_request_timeout_seconds: int = 120
+    docling_request_timeout_seconds: int = 900
 
     max_upload_bytes: int = 30 * 1024 * 1024
     allowed_extensions: str = (
@@ -67,8 +65,8 @@ class Settings(BaseSettings):
             raise ValueError("CLAMAV_HOST is required when CLAMAV_REQUIRED is enabled")
         if self.max_upload_bytes < 1024:
             raise ValueError("MAX_UPLOAD_BYTES must be at least 1024")
-        if self.docling_poll_interval_seconds <= 0 or self.docling_poll_timeout_seconds <= 0:
-            raise ValueError("Docling polling interval and timeout must be positive")
+        if self.docling_request_timeout_seconds <= 0:
+            raise ValueError("DOCLING_REQUEST_TIMEOUT_SECONDS must be positive")
         return self
 
     @property
