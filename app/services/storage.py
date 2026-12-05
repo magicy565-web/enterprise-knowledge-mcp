@@ -31,13 +31,15 @@ class S3ObjectStorage:
             raise RuntimeError(f"Object storage bucket '{self.bucket}' does not exist")
 
     def put_bytes(self, key: str, content: bytes, content_type: str) -> None:
-        self.client.put_object(
-            Bucket=self.bucket,
-            Key=key,
-            Body=content,
-            ContentType=content_type,
-            ServerSideEncryption="AES256" if not settings.s3_endpoint_url else None,
-        )
+        request = {
+            "Bucket": self.bucket,
+            "Key": key,
+            "Body": content,
+            "ContentType": content_type,
+        }
+        if not settings.s3_endpoint_url:
+            request["ServerSideEncryption"] = "AES256"
+        self.client.put_object(**request)
 
     def get_bytes(self, key: str) -> bytes:
         response = self.client.get_object(Bucket=self.bucket, Key=key)
