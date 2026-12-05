@@ -26,7 +26,7 @@ def scan_bytes(content: bytes) -> str:
             timeout=settings.clamav_timeout_seconds,
         ) as sock:
             sock.settimeout(settings.clamav_timeout_seconds)
-            sock.sendall(b"zINSTREAM\\0")
+            sock.sendall(b"zINSTREAM\0")
             for offset in range(0, len(content), 64 * 1024):
                 chunk = content[offset : offset + 64 * 1024]
                 sock.sendall(struct.pack(">I", len(chunk)))
@@ -38,12 +38,12 @@ def scan_bytes(content: bytes) -> str:
                 if not part:
                     break
                 response.extend(part)
-                if b"\\0" in part:
+                if b"\0" in part:
                     break
     except OSError as exc:
         raise MalwareScannerUnavailable(f"ClamAV scan failed: {exc}") from exc
 
-    result = response.decode("utf-8", errors="replace").strip("\\0\\r\\n")
+    result = response.decode("utf-8", errors="replace").strip("\0\r\n")
     if result.endswith("OK"):
         return "clean"
     if "FOUND" in result:
