@@ -86,6 +86,7 @@ services:
     environment:
       DOCLING_SERVE_ENABLE_UI: "0"
       DOCLING_SERVE_API_KEY: ${DOCLING_SERVE_API_KEY:-}
+      DOCLING_SERVE_MAX_SYNC_WAIT: "900"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health')"]
       interval: 20s
