@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-06",
+  "project": "KA travel rod comparison (isolated preview)",
+  "page": "index.html",
+  "section": "section#legend",
+  "source": "https://kaangler.com.au/products/legend-4-piece-fishing-rod",
+  "change": {
+    "before": "<p>Four pieces, 224 cm assembled. Inshore saltwater and shore casting for Australian salmon. Lures: 15–60 g.</p>",
+    "after": "<p>Four pieces, 224 cm assembled, 63 cm packed (rod only). Inshore saltwater and shore casting for Australian salmon. Lures: 15–60 g.</p>"
+  },
+  "author": "OpenMaus Sites preview Builder",
+  "deploymentCount": 0,
+  "revisions": [
+    {
+      "revision": 1,
+      "sourceHash": "982a97159cb4732d19210a083790fd70a0392deb04b9c9c5f8df049665f18c16",
+      "reviewer": "OpenMaus independent geo-audit",
+      "decision": "changes_requested",
+      "coverage": [
+        {
+          "id": "Q01",
+          "status": "partial"
+        },
+        {
+          "id": "Q02",
+          "status": "partial"
+        },
+        {
+          "id": "Q03",
+          "status": "partial"
+        },
+        {
+          "id": "Q04",
+          "status": "complete"
+        },
+        {
+          "id": "Q05",
+          "status": "partial"
+        },
+        {
+          "id": "Q06",
+          "status": "complete"
+        }
+      ],
+      "findings": [
+        {
+          "page": "index.html",
+          "owner": "builder",
+          "issue": "Q01 and Q05. The LEGEND model section says “Four pieces, 224 cm assembled.” and omits the 63 cm rod-only packed length documented in L1. The release brief requires the length in the rod's own section.",
+          "action": "In the first paragraph of the LEGEND spinning rod section, add “63 cm packed (rod only)” alongside “224 cm assembled.” Preserve the remaining copy and markup.",
+          "acceptance": "In the revised visible LEGEND spinning rod section, a reviewer can read both 224 cm assembled and 63 cm packed, with 63 cm explicitly scoped to the rod only. Compare the value with L1 and confirm the stock, case and airline qualifications remain visible."
+        }
+      ],
+      "resolutions": [],
+      "findingIds": [
+        "d7c2dc1c-0728-4303-ac79-e172ff55fb35"
+      ]
+    },
+    {
+      "revision": 2,
+      "sourceHash": "fc9459030d1e9e7c1c23ad43762dbad13c0b8c0840566aa1fc33b62b5edeb9a2",
+      "reviewer": "OpenMaus independent geo-audit",
+      "decision": "approved",
+      "coverage": [
+        {
+          "id": "Q01",
+          "status": "partial"
+        },
+        {
+          "id": "Q02",
+          "status": "partial"
+        },
+        {
+          "id": "Q03",
+          "status": "partial"
+        },
+        {
+          "id": "Q04",
+          "status": "partial"
+        },
+        {
+          "id": "Q05",
+          "status": "partial"
+        },
+        {
+          "id": "Q06",
+          "status": "complete"
+        }
+      ],
+      "findings": [],
+      "resolutions": [
+        {
+          "id": "d7c2dc1c-0728-4303-ac79-e172ff55fb35",
+          "note": "The LEGEND spinning section now shows both 224 cm assembled and 63 cm packed, explicitly scoped to the rod only, matching L1 for Q01 and Q05. The opening stock qualification and closing case and airline qualifications remain visible. | <section id=\"legend\"><h2>LEGEND spinning rod</h2>\n<p>Four pieces, 224 cm assembled, 63 cm packed (rod only). Inshore saltwater and shore casting for Australian salmon. Lures: 15–60 g.</p>"
+        }
+      ],
+      "findingIds": []
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+diff --git a/runtime.mjs b/runtime.mjs
+--- a/runtime.mjs
++++ b/runtime.mjs
+@@ -7,6 +7,7 @@
+ import { applyAuthoredSupport, assertPublicSupport, inlineMediaAsset, inlineMediaLimit, renderSite } from './render.mjs';
+ import { previewSupport } from './preview-support.mjs';
+ import { discoveryStatus, queueDiscoveryAudit, validateDiscoveryAudit } from './release-audit.mjs';
++import { auditProgress, wakeBuyerAudit } from './buyer-audit-worker.mjs';
+ import { auditSite } from './audit.mjs';
+ import { readSitesSnapshot } from './review-coverage.mjs';
+ import { referenceCoverage, runReferenceChecks } from './reference-checks.mjs';
+@@ -154,6 +155,8 @@
+   recordReferencePage:object({ ...liveProject, pagePath:line(1000), source:line(2000), features:array(referenceFeature,120) }),
+   checkReferencePage:object({ ...liveProject, pagePath:line(1000), featureId:line(100) }, [...Object.keys(liveProject),'pagePath']),
+   createProject: object({ name: line(160) }),
++  configureBuyerAudit: object({...liveProject,releaseBrief:line(3000),evidence:line(8000),
++    questions:array(object({id:line(80),question:line(1000)}),40,1)}),
+   listProjects: object({}),
+   getProject: object({ projectId: line(64) }),
+   getSiteModule: object({projectId:line(64),name:slug}),
+@@ -565,7 +568,7 @@
+   }
+ }
+
+-export function createRuntime(rootDir) {
++export function createRuntime(rootDir, {scheduleBuyerAudit = wakeBuyerAudit} = {}) {
+   const root = resolve(rootDir);
+   mkdirSync(root, { recursive: true });
+   const db = new DatabaseSync(join(root, 'projects.sqlite'));
+@@ -632,6 +635,20 @@
+     listProjects(args = {}) {
+       validate(toolSchemas.listProjects, args, 'listProjects');
+       return db.prepare('SELECT json_extract(state,\'$.name\') AS name,id,json_extract(state,\'$.revision\') AS revision,json_extract(state,\'$.nextStage\') AS nextStage,json_extract(state,\'$.status\') AS status,json_extract(state,\'$.updatedAt\') AS updatedAt FROM projects ORDER BY updatedAt DESC,id').all();
++    },
++    configureBuyerAudit(args) {
++      const state = mutate('configureBuyerAudit',args,draft => {
++        const {releaseBrief,evidence,questions} = args;
++        if (new Set(questions.map(q=>q.id)).size !== questions.length) throw new Error('Duplicate buyer question ID');
++        const binding = {releaseBrief,evidence,questions};
++        if (isDeepStrictEqual(binding,draft.buyerAudit)) return false;
++        if (draft.buyerAudit && draft.preview?.previewRevision === draft.contentRevision) {
++          throw new Error('Revise the source before changing the audit evidence or questions for a reviewed candidate.');
++        }
++        draft.buyerAudit = binding;
++      });
++      scheduleBuyerAudit(root,state);
++      return state;
+     },
+     createProject(args) {
+       validate(toolSchemas.createProject, args, 'createProject');
+@@ -817,6 +834,15 @@
+             nextOffset:offset + 12000 < html.length ? offset + 12000 : null};
+         }
+         if (gate.status === 'approved') requireRelease(state);
++        if (state.buyerAudit) {
++          const progress = auditProgress(root,state.id,state.contentRevision) ?? {status:'pending'};
++          const repair = progress.buildId && state.sites.builds.find(j=>j.buildId===progress.buildId);
++          gate.buyerAudit = {...progress,...(repair && {repairStatus:repair.status})};
++          if (repair?.status==='failed') Object.assign(gate.buyerAudit,{status:'error',error:repair.error});
++          if (repair?.status==='preview_ready' && repair.previewRevision===state.contentRevision) {
++            Object.assign(gate.buyerAudit,{status:'manual',reason:'Builder returned the same source. The finding remains open.'});
++          }
++        }
+         return gate;
+       } catch (error) {
+         return {status:'blocked', previewRevision:state.contentRevision, reason:error.message};
+@@ -955,6 +981,7 @@
+         Object.assign(job,{status:'preview_ready',progress:'OpenAI Sites 本机预览可供验收',sourceHash:hash,
+           previewRevision:draft.contentRevision,updatedAt:new Date().toISOString()});
+       });
++      scheduleBuyerAudit(root,state);
+       return viewBuild(state,state.sites.builds.find(item=>item.buildId === buildId));
+     },
+     recordSitesBuild(args) {
+@@ -1053,6 +1080,7 @@
+     },
+     buildPreview(args) {
+       const state = mutate('buildPreview',args,draft => buildProjectPreview(root,draft));
++      scheduleBuyerAudit(root,state,{retry:true});
+       return { projectId: state.id, revision: state.revision, ...state.preview };
+     },
+     submitReview(args) {
+diff --git a/server.mjs b/server.mjs
+--- a/server.mjs
++++ b/server.mjs
+@@ -6,6 +6,7 @@
+ import { visitorPreviewUrl } from './visitor-preview.mjs';
+ import { modules, moduleDefinitions, routeModule } from './modules.mjs';
+ import { wakeSitesWorker } from './sites-worker.mjs';
++import { wakeBuyerAudit } from './buyer-audit-worker.mjs';
+ import { captureReviewViews, referenceCoverage } from './reference-checks.mjs';
+ import { inspectReviewCoverage } from './review-coverage.mjs';
+ import { referenceReviewGaps } from './review-gaps.mjs';
+@@ -16,6 +17,7 @@
+ const root = siteProjectsDirectory();
+ const runtime = createRuntime(root);
+ const descriptions = {
++  configureBuyerAudit: 'Enable automatic independent geo-audit and one preview-only Builder repair for this project. Supply the release brief, fixed buyer questions and evidence authorized for the project. Inspect progress on getReviewCoverage.',
+   getSiteComponents:'List this project’s pinned component packages and reusable workspace versions. Supply a name to read its integration contract and full editable multi-file source.',
+   saveSiteComponent:'Author or revise a multi-file component and pin its immutable version to this project. Choose the framework, files and entry. Document inputs, events, styling and use. Set share=true to offer this version to other projects in the local workspace.',
+   useSiteComponent:'Offer a chosen library component version to this project using its sourceProjectId, name and version. Other projects keep their pins. Use remove=true to withdraw this optional input.',
+@@ -69,6 +71,10 @@
+   if ([localDraft,cloud].some(job => ['queued','building'].includes(job?.status))) nextTool = 'getSitesBuild';
+   else if (current === 'review') nextTool = observedGaps.length || localDraft?.status === 'preview_ready' || cloud?.status === 'deployed' ? 'reviewSiteVersion' : 'beginSitesBuild';
+   else if (hasBrief && !cloud && !s.openFindings.length && s.status !== 'approved') nextTool = 'beginSitesBuild';
++  if (s.buyerAudit && target==='local' && s.preview?.previewRevision===s.contentRevision && nextTool==='reviewSiteVersion') {
++    const progress=runtime.getPrepublishAudit({projectId:s.id}).buyerAudit;
++    if (progress && !['manual','error','superseded'].includes(progress.status)) nextTool='getReviewCoverage';
++  }
+   const comparisons = referenceCoverage(s,target);
+   const hasStorefrontBenchmark = comparisons.some(page => page.features.some(feature => /^v3-[HCP]\d{2}$/.test(feature.id)));
+   const referencePages = fullComparison ? comparisons : comparisons.map(p => ({
+@@ -78,6 +84,8 @@
+     failedOrStale:p.features.filter(f => ['failed','blocked','stale'].includes(f.validation.status)).length,
+   }));
+   return {projectId:s.id, revision:s.revision, current, nextTool, steps, siteAuthor:'OpenAI Sites',briefTool:'getSitesAuthoringKit',
++    buyerQuestionReview:s.buyerAudit ? {enabled:true,resultsTool:'getReviewCoverage'} :
++      {setupTool:'configureBuyerAudit',inputs:'Before preview, bind fixed questions, the release brief and product evidence authorized for this project.'},
+     previewDelivery:{tool:'beginSitesBuild',delivery:'preview',...(localDraft && {buildId:localDraft.buildId,status:localDraft.status})},
+     siteStandard:siteStandard(s,{full:fullComparison,coverage:comparisons,target}), ...(referencePages.length ? {referencePages} : {}),
+     ...(hasStorefrontBenchmark && { benchmarkTool: 'getStorefrontBenchmark' }),
+@@ -104,7 +112,10 @@
+     const state = runtime.getProject({projectId:args.projectId});
+     const coverage = inspectReviewCoverage(root,state,args.target);
+     if (args.visualPage !== undefined) coverage.screenshots = await captureReviewViews(root,state,args.visualPage,args.compareRevision);
+-    if (args.target !== 'sites') coverage.prepublishAudit = runtime.getPrepublishAudit(args);
++    if (args.target !== 'sites') {
++      wakeBuyerAudit(root,state);
++      coverage.prepublishAudit = runtime.getPrepublishAudit(args);
++    }
+     return coverage;
+   }
+   if (name === 'getVisitorPreview') {
+@@ -121,6 +132,7 @@
+     const {brief,...status} = job;
+     if (job.delivery === 'preview' && job.status === 'preview_ready') {
+       const state = runtime.getProject({projectId:args.projectId});
++      wakeBuyerAudit(root,state);
+       return {...status,...await linkPreview(state,{previewRevision:job.previewRevision}),reviewTarget:'local',prepublishAudit:runtime.getPrepublishAudit(args)};
+     }
+     return status;
