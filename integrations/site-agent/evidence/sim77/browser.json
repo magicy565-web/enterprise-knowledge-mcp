@@ -1,0 +1,22 @@
+{
+  "preview_revision": 1,
+  "served_html_sha256": "8bd4d4c99d39c55b215cba30f3f161d08ec767eb881939db30f0abbc256ac72d",
+  "observations": [
+    {
+      "width": 1366,
+      "height": 900,
+      "model": "SIM-77",
+      "color": "红色",
+      "initialDraft": "请提供 SIM-77 红色款的报价。",
+      "posts": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "model": "SIM-77",
+      "color": "红色",
+      "initialDraft": "请提供 SIM-77 红色款的报价。",
+      "posts": []
+    }
+  ]
+}
