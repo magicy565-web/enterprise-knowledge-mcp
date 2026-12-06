@@ -2,7 +2,7 @@
 
 A manufacturing-focused enterprise knowledge service. It turns company documents into traceable, reviewable facts that downstream agents can safely consume.
 
-> **Current milestone:** V0.2 source ingestion is implemented on the \`feat/v0.2-multimodal-ingestion\` branch. It is not yet merged into \`main\`. Unit and integration acceptance is still in progress; the live Docker stack has not yet been verified.
+The manufacturing pilot builds on the V0.2 ingestion branch. Six fictional factories exercise source evidence, targeted employee interviews, human review and field-scoped MCP queries. See the [pilot walkthrough and acceptance commands](docs/manufacturing-pilot.md).
 
 ## Product boundary
 
@@ -11,9 +11,9 @@ This service owns:
 - Company and tenant-scoped knowledge records.
 - Original source-file metadata and provenance.
 - Document ingestion and parse artifacts.
-- Extracted facts, evidence, conflicts, and knowledge gaps (planned).
-- Human verification and version history (planned).
-- REST and MCP interfaces for downstream agents (MCP planned).
+- Extracted facts, source evidence, conflicts, and knowledge gaps.
+- Employee interviews, human verification and revision history.
+- REST workflows and a read-only MCP query for downstream agents.
 
 It does not own market research, buyer-demand research, content strategy, GEO, website design, publishing, or CRM.
 
@@ -41,7 +41,9 @@ It does not own market research, buyer-demand research, content strategy, GEO, w
 - Source status, error tracking, and reprocessing endpoint.
 - Unit tests for upload validation, tenant scoping, and Docling API compatibility.
 
-V0.2 does not yet extract manufacturing facts or build a RAGFlow index. Those are V0.3.
+### Manufacturing knowledge pilot
+
+The common schema and versioned footwear and natural stone packs drive extraction, interview questions and review requirements. Uploads generate candidates. Employees can trace a quote to its precise parse artifact and original file, answer missing questions and confirm or reject proposals. Approved facts within a downstream agent's company and field grant are available through the standard MCP stdio tool.
 
 ## Quick start
 

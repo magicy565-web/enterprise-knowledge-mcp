@@ -47,7 +47,7 @@ All endpoints require a Bearer JWT. Company/source ownership is always checked a
 - \`parsed\`
 - \`failed\`
 
-A failed source preserves the original object and error text. Reprocessing creates a new parse-attempt object prefix; prior artifacts are not overwritten.
+A failed source preserves the original object and error text. Reprocessing writes each new parse under its own artifact UUID. Use the optional `artifact_id` query parameter on the artifact route to recover the exact version cited by a fact. Authorized staff can retrieve the uploaded bytes at `GET /api/v1/sources/{source_id}/original`.
 
 ## Limits and security
 

@@ -33,16 +33,15 @@ class DoclingClient:
         )
         with httpx.Client(timeout=timeout, headers=self.headers) as client:
             files = [("files", (filename, content, content_type))]
-            data = [
-                ("target_type", "inbody"),
-                ("to_formats", "md"),
-                ("to_formats", "json"),
-                ("image_export_mode", "placeholder"),
-                ("do_ocr", "true"),
-                ("do_table_structure", "true"),
-                ("table_mode", "accurate"),
-                ("abort_on_error", "true"),
-            ]
+            data = {
+                "target_type": "inbody",
+                "to_formats": ["md", "json"],
+                "image_export_mode": "placeholder",
+                "do_ocr": "true",
+                "do_table_structure": "true",
+                "table_mode": "accurate",
+                "abort_on_error": "true",
+            }
             response = client.post(
                 f"{self.base_url}/v1/convert/file",
                 files=files,
@@ -67,6 +66,8 @@ class DoclingClient:
                 ) from exc
 
             document = payload.get("document") if isinstance(payload, dict) else None
+            if isinstance(payload, dict) and payload.get("status") in {"failure", "skipped"}:
+                raise DoclingConversionError("Docling did not successfully convert this source")
             if not isinstance(document, dict):
                 detail = payload.get("failure") if isinstance(payload, dict) else None
                 raise DoclingConversionError(

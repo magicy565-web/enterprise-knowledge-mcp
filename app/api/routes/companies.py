@@ -10,6 +10,8 @@ router = APIRouter(prefix='/companies', tags=['companies'])
 
 @router.post('', response_model=CompanyRead, status_code=status.HTTP_201_CREATED)
 async def create(payload: CompanyCreate, principal: Principal = Depends(get_current_principal), session: AsyncSession = Depends(get_db_session)):
+    if principal.company_id:
+        raise HTTPException(status_code=403, detail="Tenant-level identity required")
     return await create_company(session, principal, payload)
 
 @router.get('', response_model=list[CompanyRead])
