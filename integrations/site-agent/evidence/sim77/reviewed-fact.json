@@ -1,0 +1,18 @@
+{
+  "fixture": "synthetic footwear company",
+  "fact": {
+    "field_id": "footwear.moq",
+    "scope": {
+      "product": "SIM-77",
+      "color": "red"
+    },
+    "amount": "120",
+    "unit": "pairs",
+    "fact_id": "67fbe73a-f55e-41f0-b0d4-38db6c37019f",
+    "verified_revision": 2,
+    "pack_version": "1.0.0"
+  },
+  "page_sha256": "f437ba92f22b0368312dd6b5825e37b2d1b4d15bec4aebd8f9e9a6c222dbc055",
+  "preview_revision": 1,
+  "source_hash": "fc0c03c6d50ab8ea3c46271979360ab008e9ca7f385a5db3c13b6d17ee6cb3ca"
+}

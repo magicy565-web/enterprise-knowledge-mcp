@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>$product · $color款采购详情</title>
+<style>
+:root{color-scheme:light;--ink:#231f20;--muted:#625d58;--line:#d1c9bd;--paper:#f8f5ef;--red:#a42528}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Microsoft YaHei",system-ui,sans-serif}
+main,header{max-width:1080px;margin:auto;padding:0 clamp(20px,5vw,64px)}header{display:flex;justify-content:space-between;align-items:center;padding-block:21px;border-bottom:1px solid var(--line)}
+header strong{font-size:1.03rem}header span,.label,aside{color:var(--muted)}main{padding-block:clamp(28px,5vw,72px)}
+.product{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(25px,7vw,100px);align-items:center}
+figure{margin:0}.swatch{position:relative;overflow:hidden;aspect-ratio:1.18;background:var(--red);display:grid;align-content:end;padding:clamp(18px,3vw,34px);color:white}
+.swatch span{font:600 clamp(56px,7vw,100px)/1 Arial,sans-serif;letter-spacing:-.07em;position:relative;overflow-wrap:anywhere}
+.swatch::before,.swatch::after{content:"";position:absolute;width:86%;height:157%;border:1px solid #ffffff52;border-radius:50%;top:-73%;right:-15%;transform:rotate(-33deg)}
+.swatch::after{right:-21%;top:-68%}figcaption{font-size:.86rem;color:var(--muted);margin-top:.5rem}
+h1{margin:0;font:700 clamp(48px,7vw,88px)/1.03 Arial,sans-serif;letter-spacing:-.055em;overflow-wrap:anywhere}
+h2{font-size:1.15rem;margin:0}.variant{display:flex;align-items:center;gap:10px;margin:.8rem 0 1.8rem;font-weight:600}.dot{width:15px;height:15px;border-radius:50%;background:var(--red)}
+.term{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1rem 0}.term p{margin:0}.quantity{font-size:1.7rem;font-weight:700}
+details{margin-top:1.35rem}summary,button{cursor:pointer;font:inherit;font-weight:600}summary{background:var(--ink);color:white;padding:.78rem 1.1rem;list-style:none;width:fit-content}summary::-webkit-details-marker{display:none}summary::after{content:" ↓";margin-left:1.1em}details[open] summary::after{content:" ↑"}
+.draft{padding:1.15rem 0 0}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}label{display:block;font-size:.88rem}input,textarea{width:100%;font:inherit;border:1px solid var(--line);padding:.5rem .6rem;color:var(--ink);background:#fff}textarea{resize:vertical}.note{margin:.75rem 0}aside{font-size:.83rem}
+:focus-visible{outline:3px solid #315e92;outline-offset:3px}@media(max-width:680px){.product{grid-template-columns:1fr}.swatch{aspect-ratio:2.7}.swatch span{font-size:44px}.variant{margin-bottom:1rem}}@media(max-width:340px){.inputs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><strong>$factory</strong><span>采购产品目录</span></header>
+<main><article class="product">
+<figure><div class="swatch" aria-hidden="true"><span>$product</span></div><figcaption>$color · 颜色示意</figcaption></figure>
+<section aria-labelledby="model"><h1 id="model">$product</h1><div class="variant"><span class="dot" aria-hidden="true"></span>$color款</div>
+<div class="term"><h2>采购条件</h2><p class="quantity">$terms</p></div>
+<details><summary>起草询价</summary>
+<div class="draft"><h2>询价草稿</h2><div class="inputs">
+<label>型号<input readonly value="$product"></label><label>颜色<input readonly value="$color"></label></div>
+<label class="note">询价内容<textarea rows="4">请提供 $product $color款的报价。</textarea></label>
+<aside>可编辑并复制以上内容。本页仅生成询价草稿。</aside></div>
+</details></section></article></main>
+</body></html>
