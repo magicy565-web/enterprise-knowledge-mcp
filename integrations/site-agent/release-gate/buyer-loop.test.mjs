@@ -9,6 +9,7 @@ const site=resolve(process.env.OPENMAUS_SITE_AGENT);
 const load=name=>import(pathToFileURL(join(site,name)));
 const {createRuntime}=await load('runtime.mjs');
 const {runBuyerAudit,checkReport}=await load('buyer-audit-worker.mjs');
+const {reviewRequest}=await load('buyer-reviewer.mjs');
 const wrong='<p>Rod packed length: 63 mm.</p>';
 const right='<p>Rod packed length: 63 cm.</p>';
 const title='<title>Travel rods</title>';
@@ -16,7 +17,7 @@ const first=title+'<h2>LEGEND</h2>';
 const questions=[{id:'length',question:'What is the rod packed length?'}];
 const input={releaseBrief:'Show the packed rod length.',evidence:'LEGEND spinning: 63 cm packed.',questions};
 
-async function setup(t) {
+async function setup(t, binding=input) {
   const root=await mkdtemp(join(tmpdir(),'maus-buyer-loop-'));
   const queued=[];
   const rt=createRuntime(root,{scheduleBuyerAudit:(_,s)=>{if(s.buyerAudit && s.preview) queued.push(s.contentRevision);}});
@@ -28,7 +29,7 @@ async function setup(t) {
     rt.recordSitesBuild({projectId:id,buildId:job.buildId,attempt:job.attempt,status:'building'});
     rt.finishSitesPreview(job,{'index.html':html});
   }
-  rt.configureBuyerAudit({...live(),...input});
+  rt.configureBuyerAudit({...live(),...binding});
   finish(rt.beginSitesBuild({...live(),delivery:'preview',brief:'Buyer comparison'}),first);
   return {rt,id,root,state,live,queued,finish};
 }
@@ -103,4 +104,73 @@ test('a review must cover the panel, every page and any resolution with actual q
   ]) {
     const r=assessment(data);invalidate(r);assert.throws(()=>checkReport(r,data));
   }
+});
+
+function discovered(data) {
+  const r=assessment(data);
+  r.answers[0].question='Will the rod fit my travel case?';
+  for (const resolution of r.verifiedResolutions) resolution.evidenceQuote='63 cm packed.';
+  if (r.findings.length) Object.assign(r.findings[0],{
+    questionId:'length',priority:'high',buyerImpact:'Buyer cannot compare the rod and case lengths.',
+    location:'LEGEND section',pageQuote:'<h2>LEGEND</h2>',evidenceQuote:'63 cm packed.',
+  });
+  return r;
+}
+
+test('discovery sees only the preview and evidence at intake and rechecks the questions it found',async t=>{
+  const f=await setup(t,{evidence:input.evidence});
+  const payloads=[];
+  const review=data=>{
+    payloads.push(reviewRequest(data).payload);
+    return discovered(data);
+  };
+  const wakeBuild=async (_,job)=>{
+    assert.match(job.brief.request,/Buyer cannot compare/);
+    f.finish(job,first+right);
+  };
+  await runBuyerAudit(f.root,f.rt,f.id,1,{review,wakeBuild});
+  await runBuyerAudit(f.root,f.rt,f.id,2,{review,wakeBuild});
+  assert.deepEqual(Object.keys(payloads[0]).sort(),['evidence','pages']);
+  assert.deepEqual(payloads[1].baselineQuestions,[{id:'length',question:'Will the rod fit my travel case?'}]);
+  const [initial,verified]=f.state().reviewHistory;
+  assert.equal(verified.decision,'approved');
+  assert.equal(verified.resolutions[0].id,initial.findings[0].id);
+});
+
+test('discovery can approve a sufficient page and cannot invent evidence or drop an original question',()=>{
+  const data={pages:{'index.html':first},evidence:input.evidence,openFindings:[]};
+  const sufficient={...data,pages:{'index.html':first+right}};
+  assert.doesNotThrow(()=>checkReport(discovered(sufficient),sufficient));
+  const recheck={...sufficient,openFindings:[{id:'previous',issue:'Missing size'}]};
+  const ungrounded=discovered(recheck);
+  ungrounded.verifiedResolutions[0].evidenceQuote='unsupported specification';
+  assert.throws(()=>checkReport(ungrounded,recheck),/company material/);
+  for (const change of [r=>{r.findings[0].evidenceQuote='63 inches';},
+    r=>{r.findings[0].pageQuote='unknown heading';},r=>{r.findings[0].buyerImpact=' ';},
+    r=>{r.findings[0].priority='critical';},r=>{r.findings[0].questionId='unreviewed';},
+    r=>{r.answers.push({...r.answers[0],id:'duplicate'});}]) {
+    const r=discovered(data); change(r); assert.throws(()=>checkReport(r,data));
+  }
+  assert.throws(()=>checkReport(discovered(data),{...data,baselineQuestions:[{id:'length',question:'A different question?'}]}));
+});
+
+test('ranked discovery forwards evidence-backed edits and keeps supplier-owned issues open',async t=>{
+  const f=await setup(t,{evidence:input.evidence});
+  const review=data=>{
+    const r=discovered(data);
+    r.findings.unshift({...r.findings[0],priority:'medium',owner:'product_owner',
+      issue:'Case measurement unavailable',action:'Ask the supplier for case dimensions.',evidenceQuote:''});
+    return r;
+  };
+  await runBuyerAudit(f.root,f.rt,f.id,1,{review,wakeBuild:async (_,job)=>{
+    assert.match(job.brief.request,/Add 63 cm/);
+    assert.doesNotMatch(job.brief.request,/Ask the supplier/);
+    f.finish(job,first+right);
+  }});
+  const state=f.state();
+  assert.equal(state.sites.builds.length,2);
+  assert.equal(state.openFindings.length,2);
+  const firstReview=state.reviewHistory[0];
+  assert.match(firstReview.findings[0].issue,/^high/);
+  assert.match(firstReview.findings[1].issue,/^medium/);
 });

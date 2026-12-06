@@ -1,11 +1,18 @@
 """Install the OpenMaus preview gate and optional automatic buyer-question review."""
 
 import argparse
+import hashlib
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent
+# The two unmodified helper versions shipped with the fixed-panel integration.
+PREVIOUS_HELPERS = {
+    "buyer-audit-worker.mjs": "bb5c965deb90044b64ad6b136a5bb222f1485aa00e760c70e1b0b46708b67e3a",
+    "buyer-reviewer.mjs": "d347084e95c3dede583468d8a8dceeaf25d17cf132fbfe67caf3e123d3636120",
+}
 
 
 def install(site: Path, geo_audit: Path | None = None) -> None:
@@ -16,14 +23,15 @@ def install(site: Path, geo_audit: Path | None = None) -> None:
 
     def apply(patch: str, *options: str, check: bool = True):
         return subprocess.run(
-            [*git, *options, str(PACKAGE / patch)], cwd=site, env=env,
-            capture_output=True, check=check,
+            [*git, *options, "-"], cwd=site, env=env, capture_output=True, check=check,
+            input=(PACKAGE / patch).read_bytes().replace(b"\r\n", b"\n"),
         )
 
     def present(patch: str) -> bool:
         return apply(patch, "--reverse", "--check", check=False).returncode == 0
 
-    loop = present("buyer-loop.patch")
+    discovery = present("open-review.patch")
+    loop = discovery or present("buyer-loop.patch")
     files = {site / "release-audit.mjs": PACKAGE / "release-audit.mjs"}
     if geo_audit is not None:
         for name in ("buyer-audit-worker.mjs", "buyer-audit-main.mjs", "buyer-reviewer.mjs"):
@@ -31,22 +39,34 @@ def install(site: Path, geo_audit: Path | None = None) -> None:
         for name in ("SKILL.md", "references/buyer-questions.md"):
             files[site / "skills" / "geo-audit" / name] = geo_audit / name
     contents = {dest: src.read_bytes() for dest, src in files.items()}
+    pending = {}
     for dest, content in contents.items():
-        if dest.exists() and dest.read_bytes() != content:
-            raise ValueError(f"An independently modified file already exists: {dest}")
+        if dest.exists():
+            installed = dest.read_bytes().replace(b"\r\n", b"\n")
+            if installed == content.replace(b"\r\n", b"\n"):
+                continue
+            if hashlib.sha256(installed).hexdigest() != PREVIOUS_HELPERS.get(dest.name):
+                raise ValueError(f"An independently modified file already exists: {dest}")
+        pending[dest] = content
     original_needed = not loop and not present("openmaus.patch")
     if original_needed:
         apply("openmaus.patch", "--check")
-    for dest, content in contents.items():
-        if not dest.exists():
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with dest.open("xb") as out:
-                out.write(content)
+    for dest, content in pending.items():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as out:
+            out.write(content)
+        try:
+            os.replace(out.name, dest)
+        finally:
+            Path(out.name).unlink(missing_ok=True)
     if original_needed:
         apply("openmaus.patch")
     if geo_audit is not None and not loop:
         apply("buyer-loop.patch", "--check")
         apply("buyer-loop.patch")
+    if geo_audit is not None and not discovery:
+        apply("open-review.patch", "--check")
+        apply("open-review.patch")
     mode = " with automatic repair" if loop or geo_audit else ""
     print("Installed OpenMaus preview audit" + mode)
 
