@@ -1,0 +1,255 @@
+{
+  "inputs": {
+    "preview": "6bcee7e644baf8d2c86f1d355ac827b916266a558753ebf03c50027e46ba864f",
+    "evidence": "e8fb7ce5618dae99493febba17c418593baa57f7609ace49c9c2f373df4e6233"
+  },
+  "status": "approved",
+  "deliveries": [
+    "preview",
+    "preview"
+  ],
+  "reviews": [
+    {
+      "revision": 1,
+      "sourceHash": "f6a28da68ee1aa1bdd7ac76230310f9a98a78df2a57cd7f06788e456da5fed9a",
+      "decision": "changes_requested",
+      "findingIds": [
+        "d257e9c4-a1f8-45af-84e0-1f91ec56061d",
+        "37873028-7423-4abe-91c3-b50387907f49",
+        "1327c8d1-2a4c-407a-a092-eaff2c02e426",
+        "8e4ce1ee-f935-44ef-9fa2-82067d734cc1"
+      ],
+      "resolutions": [],
+      "report": {
+        "decision": "changes_requested",
+        "summary": "The US Brother QL-800 preview correctly explains black-and-red printing, maximum resolution, and automatic cutting. Before approval, add the documented USB and operating-system options, the media and print-width limits, the conditions behind the speed rating, and the included starter supplies. The review covers the complete supplied index.html export and the supplied Brother catalogue and support excerpts. No capture date, revision, or prior findings were supplied.",
+        "seo": [
+          {
+            "page": "index.html",
+            "quote": "<title>Brother QL-800 office label printer</title><meta name=\"description\" content=\"Explore the Brother QL-800 desktop label printer for office work.\">",
+            "basis": "S1. Document head and body in the complete supplied index.html export.",
+            "observation": "The page has a model-specific title and description, an en-US language declaration, UTF-8 encoding, a mobile viewport, one product H1, and a descriptive link to the manufacturer. The export contains no canonical tag, meta robots directive, or product structured data. HTTP status and headers, robots.txt, sitemap discovery, crawler access, actual indexing, rankings, and AI citations are unmeasured.",
+            "indexing": "index"
+          }
+        ],
+        "verifiedResolutions": [],
+        "answers": [
+          {
+            "id": "ql800-connectivity",
+            "status": "missing",
+            "page": "index.html",
+            "quote": "A desktop label printer for offices that need to turn out labels quickly.",
+            "basis": "P1. Product introduction. E1. Brother US catalogue, interface and software paragraph. E2. Brother support, QL-800 mobile printing entry.",
+            "observation": "The preview gives no connection or operating-system guidance. Brother documents USB PC-connected operation, P-touch Editor for Windows and Mac, Windows Plug & Label, and Android printing via USB with iPrint&Label.",
+            "question": "How does the Brother QL-800 connect, and which Windows, Mac, or Android printing options does Brother document?"
+          },
+          {
+            "id": "ql800-media-fit",
+            "status": "partial",
+            "page": "index.html",
+            "quote": "Use DK-2251 tape to produce labels in black and red.",
+            "basis": "P2. Printing section, first paragraph. E3. Brother US catalogue, media and width paragraph.",
+            "observation": "The preview identifies DK-2251 for black-and-red printing. Brother also lists DK die-cut and continuous media, a maximum label width of 62 mm (about 2.4 in), and a maximum print width of 2.3 in. The preview gives neither width.",
+            "question": "Which label rolls fit the Brother QL-800, and how wide can it print?"
+          },
+          {
+            "id": "ql800-print-output",
+            "status": "complete",
+            "page": "index.html",
+            "quote": "<p>Use DK-2251 tape to produce labels in black and red. For fine detail, the printer offers resolution up to 300 × 600 dpi.</p>\n<p>The built-in cutter separates finished labels automatically.</p>",
+            "basis": "P2–P3. Printing section, both paragraphs. E4. Brother US model overview and DK-2251 product excerpt.",
+            "observation": "The preview answers all three points. It ties black-and-red output to DK-2251, qualifies resolution as up to 300 × 600 dpi, and describes automatic cutting. Brother's material supports each claim.",
+            "question": "Can the Brother QL-800 print in black and red, what resolution does it offer, and does it cut labels automatically?"
+          },
+          {
+            "id": "ql800-print-speed",
+            "status": "partial",
+            "page": "index.html",
+            "quote": "A desktop label printer for offices that need to turn out labels quickly.",
+            "basis": "P1. Product introduction. E5. Brother US catalogue, rated maximum speed sentence.",
+            "observation": "The preview describes printing as quick without giving a benchmark. Brother rates the maximum at 93 labels per minute for standard address labels with black text at 300 × 300 dpi.",
+            "question": "How fast can the Brother QL-800 print, and under what conditions does the rated maximum apply?"
+          },
+          {
+            "id": "ql800-box-contents",
+            "status": "missing",
+            "page": "index.html",
+            "quote": "Use DK-2251 tape to produce labels in black and red.",
+            "basis": "P2. Printing section, first paragraph. E6. Brother US catalogue, box contents sentence.",
+            "observation": "The preview names DK-2251 without saying what ships with the printer. The US box includes a USB cable, power cord, 100-label DK-1201 starter roll, and 5 m DK-2251 starter roll.",
+            "question": "Which cables and starter label rolls come with the US Brother QL-800?"
+          }
+        ],
+        "findings": [
+          {
+            "page": "index.html",
+            "owner": "builder",
+            "issue": "The preview omits the documented connection and software options.",
+            "action": "Add a short compatibility paragraph after the introduction. Use E1 and E2 to state USB PC-connected operation, P-touch Editor for Windows and Mac, Windows Plug & Label, and Android printing via USB with iPrint&Label.",
+            "acceptance": "The revised page ties USB to PC-connected operation, P-touch Editor to Windows and Mac, Plug & Label to Windows, and iPrint&Label mobile printing to Android over USB. Any claim about exclusive support or additional platforms has separate evidence.",
+            "questionId": "ql800-connectivity",
+            "priority": "high",
+            "buyerImpact": "Buyers with a specific device or connection setup could order a printer they cannot use as planned.",
+            "location": "P1. Introductory paragraph immediately after <h1>Brother QL-800</h1>.",
+            "pageQuote": "A desktop label printer for offices that need to turn out labels quickly.",
+            "evidenceQuote": "The specified interface is USB and the operating mode is PC-connected. Built-in Plug & Label is for Windows. Brother lists P-touch Editor software for Windows and Mac."
+          },
+          {
+            "page": "index.html",
+            "owner": "builder",
+            "issue": "The Printing section omits supported media formats and both width limits.",
+            "action": "Use E3 to add the DK die-cut and continuous media formats and both width limits in the Printing section.",
+            "acceptance": "The revised section names DK die-cut and continuous media and distinguishes the maximum label width of 62 mm (about 2.4 in) from the maximum print width of 2.3 in.",
+            "questionId": "ql800-media-fit",
+            "priority": "high",
+            "buyerImpact": "Buyers with a fixed-width label design could order a printer or rolls that cannot accommodate the required printed area.",
+            "location": "P2. First paragraph under <section id=\"printing\"><h2>Printing</h2>.",
+            "pageQuote": "Use DK-2251 tape to produce labels in black and red.",
+            "evidenceQuote": "The QL-800 uses direct thermal printing with DK die-cut or continuous media. The widest supported label is 62 mm (about 2.4 in); maximum print width is 2.3 in."
+          },
+          {
+            "page": "index.html",
+            "owner": "builder",
+            "issue": "The introduction promises quick printing without a qualified speed rating.",
+            "action": "Use E5 to replace the general speed claim with the rated maximum and its test conditions.",
+            "acceptance": "The revised speed claim gives up to 93 labels per minute and specifies standard address labels with black text at 300 × 300 dpi in the same sentence.",
+            "questionId": "ql800-print-speed",
+            "priority": "medium",
+            "buyerImpact": "Office buyers comparing printers for batch work lack a usable benchmark and could assume the same rate applies to black-and-red or higher-resolution jobs.",
+            "location": "P1. Introductory paragraph immediately after <h1>Brother QL-800</h1>.",
+            "pageQuote": "A desktop label printer for offices that need to turn out labels quickly.",
+            "evidenceQuote": "The rated maximum of 93 labels per minute is for standard address labels with black text at 300 × 300 dpi."
+          },
+          {
+            "page": "index.html",
+            "owner": "builder",
+            "issue": "The preview identifies DK-2251 for color printing but leaves buyers to work out which cables and starter supplies ship with the printer.",
+            "action": "Use E6 to add one sentence listing the US box contents after the Printing section.",
+            "acceptance": "The revised copy identifies the included USB cable and power cord, the 100-label DK-1201 starter roll, and the 5 m DK-2251 starter roll.",
+            "questionId": "ql800-box-contents",
+            "priority": "medium",
+            "buyerImpact": "Buyers planning their first print run could pay for an unnecessary cable or misjudge how much label stock they need to order.",
+            "location": "P2. The DK-2251 paragraph under <section id=\"printing\"><h2>Printing</h2>. Add the box contents after that section.",
+            "pageQuote": "Use DK-2251 tape to produce labels in black and red.",
+            "evidenceQuote": "The US box includes the printer's USB cable and power cord, a 100-label DK-1201 starter roll and a 5 m DK-2251 starter roll."
+          }
+        ]
+      }
+    },
+    {
+      "revision": 2,
+      "sourceHash": "4f846fab1ae9d0720ba1348aa9f0add027ae2d14cc8893fe4a3e259a9f21b190",
+      "decision": "approved",
+      "findingIds": [],
+      "resolutions": [
+        {
+          "id": "d257e9c4-a1f8-45af-84e0-1f91ec56061d",
+          "note": "The compatibility paragraph after the introduction matches E1 for USB and desktop software. Its mobile claim also matches E2 in the support FAQ: “For the QL-800, Brother lists Android mobile printing over USB with its iPrint&Label app.” The paragraph describes the documented options without claiming exclusivity. | <p>For PC-connected operation, the QL-800 connects via USB. Brother offers P-touch Editor for Windows and Mac, and built-in Plug &amp; Label for Windows. On Android, you can print over USB with Brother iPrint&amp;Label.</p>"
+        },
+        {
+          "id": "37873028-7423-4abe-91c3-b50387907f49",
+          "note": "The first paragraph in the Printing section names both DK media formats and distinguishes label width from printable width, matching E3. | The QL-800 uses direct thermal printing with DK die-cut and continuous media. The maximum label width is 62 mm (about 2.4 in), and the maximum print width is 2.3 in."
+        },
+        {
+          "id": "1327c8d1-2a4c-407a-a092-eaff2c02e426",
+          "note": "The introductory paragraph gives the rated maximum and all of E5’s test conditions in the same sentence. | The Brother QL-800 is a desktop office label printer that prints up to 93 labels per minute when printing standard address labels with black text at 300 × 300 dpi."
+        },
+        {
+          "id": "8e4ce1ee-f935-44ef-9fa2-82067d734cc1",
+          "note": "The paragraph immediately after Printing matches E6 for both cables, both starter-roll models, and their respective quantities. | The U.S. box includes a USB cable, a power cord, a 100-label DK-1201 starter roll, and a 5 m DK-2251 starter roll."
+        }
+      ],
+      "report": {
+        "decision": "approved",
+        "summary": "The supplied index.html is the sole candidate page. Its full HTML is available, and no capture date or revision identifier was supplied. The independent recheck verified all four prior fixes and found support for the revised buyer-facing claims in the supplied Brother U.S. catalogue and support excerpts. The indexing recommendation is based on the HTML alone. Crawler access, actual indexing, rankings, and AI citations remain unmeasured.",
+        "seo": [
+          {
+            "page": "index.html",
+            "quote": "<title>Brother QL-800 office label printer</title><meta name=\"description\" content=\"Explore the Brother QL-800 desktop label printer for office work.\">",
+            "basis": "Supplied HTML, including the document head and main content.",
+            "observation": "The title and description identify the product and its office use. The page declares en-US, uses one product H1 followed by a descriptive Printing H2, and provides a descriptive link to the manufacturer. The HTML contains no meta robots directive, canonical tag, or structured data. HTTP status, response headers, robots.txt, and sitemap discovery are unmeasured.",
+            "indexing": "index"
+          }
+        ],
+        "verifiedResolutions": [
+          {
+            "id": "d257e9c4-a1f8-45af-84e0-1f91ec56061d",
+            "page": "index.html",
+            "quote": "<p>For PC-connected operation, the QL-800 connects via USB. Brother offers P-touch Editor for Windows and Mac, and built-in Plug &amp; Label for Windows. On Android, you can print over USB with Brother iPrint&amp;Label.</p>",
+            "evidenceQuote": "The specified interface is USB and the operating mode is PC-connected. Built-in Plug & Label is for Windows. Brother lists P-touch Editor software for Windows and Mac.",
+            "note": "The compatibility paragraph after the introduction matches E1 for USB and desktop software. Its mobile claim also matches E2 in the support FAQ: “For the QL-800, Brother lists Android mobile printing over USB with its iPrint&Label app.” The paragraph describes the documented options without claiming exclusivity."
+          },
+          {
+            "id": "37873028-7423-4abe-91c3-b50387907f49",
+            "page": "index.html",
+            "quote": "The QL-800 uses direct thermal printing with DK die-cut and continuous media. The maximum label width is 62 mm (about 2.4 in), and the maximum print width is 2.3 in.",
+            "evidenceQuote": "The QL-800 uses direct thermal printing with DK die-cut or continuous media. The widest supported label is 62 mm (about 2.4 in); maximum print width is 2.3 in.",
+            "note": "The first paragraph in the Printing section names both DK media formats and distinguishes label width from printable width, matching E3."
+          },
+          {
+            "id": "1327c8d1-2a4c-407a-a092-eaff2c02e426",
+            "page": "index.html",
+            "quote": "The Brother QL-800 is a desktop office label printer that prints up to 93 labels per minute when printing standard address labels with black text at 300 × 300 dpi.",
+            "evidenceQuote": "The rated maximum of 93 labels per minute is for standard address labels with black text at 300 × 300 dpi.",
+            "note": "The introductory paragraph gives the rated maximum and all of E5’s test conditions in the same sentence."
+          },
+          {
+            "id": "8e4ce1ee-f935-44ef-9fa2-82067d734cc1",
+            "page": "index.html",
+            "quote": "The U.S. box includes a USB cable, a power cord, a 100-label DK-1201 starter roll, and a 5 m DK-2251 starter roll.",
+            "evidenceQuote": "The US box includes the printer's USB cable and power cord, a 100-label DK-1201 starter roll and a 5 m DK-2251 starter roll.",
+            "note": "The paragraph immediately after Printing matches E6 for both cables, both starter-roll models, and their respective quantities."
+          }
+        ],
+        "answers": [
+          {
+            "id": "ql800-connectivity",
+            "status": "complete",
+            "page": "index.html",
+            "quote": "For PC-connected operation, the QL-800 connects via USB. Brother offers P-touch Editor for Windows and Mac, and built-in Plug &amp; Label for Windows. On Android, you can print over USB with Brother iPrint&amp;Label.",
+            "basis": "E1 is the U.S. QL800 product entry, interface and software paragraph. E2 is the Brother support FAQ, QL-800 Android entry.",
+            "observation": "The printer connects via USB for PC-connected use. Brother documents P-touch Editor for Windows and Mac, built-in Plug & Label for Windows, and iPrint&Label over USB for Android.",
+            "question": "How does the Brother QL-800 connect, and which Windows, Mac, or Android printing options does Brother document?"
+          },
+          {
+            "id": "ql800-media-fit",
+            "status": "complete",
+            "page": "index.html",
+            "quote": "The QL-800 uses direct thermal printing with DK die-cut and continuous media. The maximum label width is 62 mm (about 2.4 in), and the maximum print width is 2.3 in.",
+            "basis": "E3 is the U.S. QL800 product entry, media and width paragraph.",
+            "observation": "The QL-800 uses DK die-cut or continuous media. It accepts labels up to 62 mm (about 2.4 in) wide and prints up to 2.3 in wide.",
+            "question": "Which label rolls fit the Brother QL-800, and how wide can it print?"
+          },
+          {
+            "id": "ql800-print-output",
+            "status": "complete",
+            "page": "index.html",
+            "quote": "Use DK-2251 tape to produce labels in black and red. For fine detail, the printer offers resolution up to 300 × 600 dpi.</p>\n<p>The built-in cutter separates finished labels automatically.",
+            "basis": "E4 is the Brother QL-800 model overview, opening paragraph on black/red output, resolution, and automatic cutting. The DK-2251 roll entry also confirms black and red printing.",
+            "observation": "DK-2251 supports black and red output. Maximum resolution is 300 × 600 dpi, and the built-in cutter separates finished labels automatically.",
+            "question": "Can the Brother QL-800 print in black and red, what resolution does it offer, and does it cut labels automatically?"
+          },
+          {
+            "id": "ql800-print-speed",
+            "status": "complete",
+            "page": "index.html",
+            "quote": "prints up to 93 labels per minute when printing standard address labels with black text at 300 × 300 dpi.",
+            "basis": "E5 is the U.S. QL800 product entry, rated maximum speed sentence.",
+            "observation": "The rated maximum is 93 labels per minute for standard address labels printed with black text at 300 × 300 dpi.",
+            "question": "How fast can the Brother QL-800 print, and under what conditions does the rated maximum apply?"
+          },
+          {
+            "id": "ql800-box-contents",
+            "status": "complete",
+            "page": "index.html",
+            "quote": "The U.S. box includes a USB cable, a power cord, a 100-label DK-1201 starter roll, and a 5 m DK-2251 starter roll.",
+            "basis": "E6 is the U.S. QL800 product entry, box contents sentence.",
+            "observation": "The U.S. box includes the USB cable, power cord, a 100-label DK-1201 starter roll, and a 5 m DK-2251 starter roll.",
+            "question": "Which cables and starter label rolls come with the US Brother QL-800?"
+          }
+        ],
+        "findings": []
+      }
+    }
+  ]
+}

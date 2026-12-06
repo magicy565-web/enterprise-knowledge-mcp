@@ -26,7 +26,11 @@ node --test integrations/site-agent/release-gate/release-gate.test.mjs
 
 安装时将 `--geo-audit <geo-agent-mcp>/skills/geo-audit` 加到上述安装命令，使用含买家问题审核的 [geo-audit 版本](https://github.com/magicy565-web/geo-agent-mcp/commit/2a4076ddb16ec52e09e5f62f12f07bd41b1de340)。新启动的 site-agent 进程会加载接入。
 
-在建站项目中调用 `configureBuyerAudit`，传入 `projectId`、`expectedRevision`、验收目标 `releaseBrief`、可供该项目使用的产品依据 `evidence`，以及固定的 `questions`（每题有 `id`、`question`）。项目必须具备可运行的本机 Codex 登录和 Sites 作者。每次完成新预览都会触发独立审核。通过 `getReviewCoverage` 读取 `prepublishAudit.buyerAudit` 中的逐题答案、改稿要求、进度和错误信息。
+在建站项目中调用 `configureBuyerAudit`，传入 `projectId`、`expectedRevision` 和该项目可公开使用的企业资料 `evidence`。开放诊断的初审只接收候选页面和这些资料。审核员自己识别影响选购的问题，记录优先级、买家会受到的影响、要修改的具体段落、页面与资料原句，以及验收条件。适合放行的页面可以直接通过。
+
+复核会话重新读取新版，并核对初审发现的问题及原有 finding ID。关闭一项问题时须引用新版和企业资料两边的原文。已具备事实依据的项目可交给 Builder 先修，需要企业补充的信息保留在项目里。已有固定题组的项目继续同时传入 `questions` 和 `releaseBrief`。
+
+项目需要可用的本机 Codex 登录和 Sites 作者。每次完成新预览都会触发独立审核。通过 `getReviewCoverage` 读取 `prepublishAudit.buyerAudit` 中的逐题答案、排序后的改稿要求、进度和错误信息。
 
 审核员用新会话读候选页面和产品依据。可凭证据修正的问题会退回现有 Sites Builder，创建一次定向的本地预览改稿。新版由另一个新会话逐项核对原问题，引用新版原文并关闭原来的 finding ID。资料不足、修后仍冲突或需要原审核人处理时，项目保留退回意见。同一候选版本的所有 HTML 合计最多自动审查 180,000 个字符，超出时转交人工复核。排除运行错误后，可对当前修订再次调用 `buildPreview` 触发重试。
 
@@ -41,6 +45,10 @@ $env:OPENMAUS_SITE_AGENT = '<已安装自动审核的 site-agent>'
 node integrations/site-agent/release-gate/ka-preview-trial.mjs <geo-agent-mcp>/tests/fixtures/ka-travel-rods <测试输出目录>
 node --test integrations/site-agent/release-gate/buyer-loop.test.mjs integrations/site-agent/release-gate/release-gate.test.mjs
 ```
+
+### Brother QL-800 开放诊断验收
+
+这一轮只提供了产品预览和制造商资料。审核员自行提出五个买家问题，按购买影响给出四项修改。Builder 修订后，独立审核员重新作答并核对原始发现。[查看优先级、前后页面、试验局限和复跑命令](evidence/ql800/comparison.md)
 
 ## 采购数据接入的独立模拟样例
 

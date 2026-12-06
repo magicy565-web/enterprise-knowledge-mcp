@@ -60,14 +60,53 @@ function readCandidate(rt,id,gate) {
   return pages;
 }
 
-export function checkReport(report,input) {
-  const ids=new Set(input.questions.map(q=>q.id));
-  const seoPages=new Set(Object.keys(input.pages));
-  for (const entry of report.answers) {
-    if (!ids.delete(entry.id)) throw new Error('Unexpected or duplicate buyer answer.');
+const priorityOrder = ['high','medium','low'];
+function validateDiscovery(report,input) {
+  const questions = new Map();
+  const distinct = new Set();
+  for (const {id,question} of report.answers) {
+    const key=question?.trim().toLowerCase();
+    if (!id?.trim() || !key || questions.has(id) || distinct.has(key)) {
+      throw new Error('Discovered questions must have distinct IDs and text.');
+    }
+    questions.set(id,question);
+    distinct.add(key);
   }
+  if (!questions.size) throw new Error('No observable buyer decision was reviewed.');
+  for (const {id,question} of input.baselineQuestions ?? []) {
+    if (questions.get(id)!==question) throw new Error('A previously discovered buyer question was dropped or changed.');
+  }
+  for (const resolution of report.verifiedResolutions) {
+    if (!resolution.evidenceQuote?.trim() || !input.evidence.includes(resolution.evidenceQuote)) {
+      throw new Error('Independent resolution must cite the company material as well as the revision.');
+    }
+  }
+  for (const f of report.findings) {
+    if (!questions.has(f.questionId) || !priorityOrder.includes(f.priority) ||
+        !f.buyerImpact?.trim() || !f.location?.trim()) throw new Error('Finding lacks a buyer impact, location or priority.');
+    if (!Object.hasOwn(input.pages,f.page) || !f.pageQuote?.trim() || !input.pages[f.page].includes(f.pageQuote)) {
+      throw new Error('Cannot locate the passage targeted for repair.');
+    }
+    if ((f.owner==='builder' || f.evidenceQuote) &&
+        (!f.evidenceQuote?.trim() || !input.evidence.includes(f.evidenceQuote))) {
+      throw new Error('Repair is missing a traceable company source.');
+    }
+  }
+}
+
+export function checkReport(report,input) {
+  if (input.questions) {
+    const ids=new Set(input.questions.map(q=>q.id));
+    for (const entry of report.answers) {
+      if (!ids.delete(entry.id)) throw new Error('Unexpected or duplicate buyer answer.');
+    }
+    if (ids.size) throw new Error('Review omitted a buyer question.');
+  } else {
+    validateDiscovery(report,input);
+  }
+  const seoPages=new Set(Object.keys(input.pages));
   for (const entry of report.seo) seoPages.delete(entry.page);
-  if (ids.size || seoPages.size) throw new Error('Review omitted a buyer question or page.');
+  if (seoPages.size) throw new Error('Review omitted a page.');
   for (const e of [...report.answers,...report.seo,...report.verifiedResolutions]) {
     if (!Object.hasOwn(input.pages,e.page) || !e.quote?.trim() || !input.pages[e.page].includes(e.quote)) {
       throw new Error('Review evidence does not match the candidate.');
@@ -97,7 +136,8 @@ export async function runBuyerAudit(root,rt,id,rev,{review=independentReview,wak
   try {
     const gate=rt.getPrepublishAudit({projectId:id});
     if (!gate.sourceHash) throw new Error(gate.reason || 'Candidate unavailable.');
-    const repaired=state.sites.builds.some(j=>j.delivery==='preview' && j.previewRevision===rev && j.brief?.request?.startsWith(marker));
+    const repair=state.sites.builds.findLast(j=>j.delivery==='preview' && j.previewRevision===rev && j.brief?.request?.startsWith(marker));
+    const discovery=!state.buyerAudit.questions;
     let signed=currentReview(state,rev);
     if (signed && signed.discoveryAudit?.reviewer!==reviewer) return save('manual');
     let report=previous?.report;
@@ -109,9 +149,17 @@ export async function runBuyerAudit(root,rt,id,rev,{review=independentReview,wak
       const pages=readCandidate(rt,id,gate);
       const input={...state.buyerAudit,revision:rev,sourceHash:gate.sourceHash,pages,openFindings:openFindings.map(({id,issue})=>({id,issue})),
         automatedFindings:gate.automatedFindings};
+      if (discovery && repair) {
+        const parent=auditProgress(root,id,repair.contentRevision);
+        if (!parent?.report?.answers?.length || parent.buildId!==repair.buildId) {
+          throw new Error('Missing original discovery review for the Builder repair.');
+        }
+        input.baselineQuestions=parent.report.answers.map(({id,question})=>({id,question}));
+      }
       save('reviewing',{sourceHash:gate.sourceHash});
       report=await review(input);
       checkReport(report,input);
+      if (discovery) report.findings.sort((a,b)=>priorityOrder.indexOf(a.priority)-priorityOrder.indexOf(b.priority));
       // The state may have changed while the independent model was reading.
       const fresh=project();
       if (fresh.contentRevision!==rev) return save('superseded');
@@ -119,23 +167,26 @@ export async function runBuyerAudit(root,rt,id,rev,{review=independentReview,wak
         return save('manual',{reason:'The review or its open findings changed during the audit.'});
       }
       save('reviewing',{report});
-      const observation=({page,quote,basis,observation,id,status})=>({page,quote,basis,observation:id?id+' '+status+' — '+observation:observation});
+      const observation=({page,quote,basis,observation,id,status,question})=>({page,quote,basis,
+        observation:[id,status,question,observation].filter(Boolean).join(' ')});
       state=rt.submitReview({projectId:id,expectedRevision:fresh.revision,previewRevision:rev,
         decision:report.decision,summary:report.summary,
-        findings:report.findings.map(f=>({stage:'discovery',issue:[f.page,f.issue,f.action,f.acceptance].join(' | ')})),
+        findings:report.findings.map(f=>({stage:'discovery',issue:[f.priority,f.questionId,f.page,f.location,f.issue,f.action,f.acceptance].filter(Boolean).join(' | ')})),
         resolutions:report.verifiedResolutions.map(r=>({id:r.id,note:r.note+' | '+r.quote})),
         discoveryAudit:{sourceHash:gate.sourceHash,reviewer,geo:report.answers.map(observation),seo:report.seo}});
       signed=currentReview(state,rev);
     }
     if (signed.decision==='approved') return save('approved');
-    if (!report || repaired || report.decision!=='changes_requested' || !report.findings.every(f=>f.owner==='builder') ||
+    const actionable=report?.findings.filter(f=>f.owner==='builder') ?? [];
+    if (!report || repair || report.decision!=='changes_requested' || !actionable.length ||
+        (!discovery && actionable.length!==report.findings.length) ||
         signed.findings.some(f=>f.origin==='reference')) return save('manual');
     const request=marker+rev+' '+gate.sourceHash+']\n'+
       'Repair only the cited passages in the existing preview. Preserve other files and content. '+
       'Use the following approved product evidence, correction and acceptance checks. Return the local preview only.\n'+
-      JSON.stringify({evidence:state.buyerAudit.evidence,findings:report.findings});
+      JSON.stringify({evidence:state.buyerAudit.evidence,findings:actionable});
     const job=rt.beginSitesBuild({projectId:id,expectedRevision:state.revision,delivery:'preview',
-      brief:request,focusFiles:[...new Set(report.findings.map(f=>f.page))],addressedStages:['discovery']});
+      brief:request,focusFiles:[...new Set(actionable.map(f=>f.page))],addressedStages:['discovery']});
     if (!wakeBuild) ({wakeSitesWorker:wakeBuild}=await import('./sites-worker.mjs'));
     save('repair_queued',{buildId:job.buildId});
     // The original Sites worker may still hold its project lock when the review completes.
