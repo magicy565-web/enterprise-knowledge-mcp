@@ -22,6 +22,26 @@ $env:OPENMAUS_SITE_AGENT = '<安装后的 site-agent 目录>'
 node --test integrations/site-agent/release-gate/release-gate.test.mjs
 ```
 
+## 预览完成后自动审核与改稿
+
+安装时将 `--geo-audit <geo-agent-mcp>/skills/geo-audit` 加到上述安装命令，使用含买家问题审核的 [geo-audit 版本](https://github.com/magicy565-web/geo-agent-mcp/commit/2a4076ddb16ec52e09e5f62f12f07bd41b1de340)。新启动的 site-agent 进程会加载接入。
+
+在建站项目中调用 `configureBuyerAudit`，传入 `projectId`、`expectedRevision`、验收目标 `releaseBrief`、可供该项目使用的产品依据 `evidence`，以及固定的 `questions`（每题有 `id`、`question`）。项目必须具备可运行的本机 Codex 登录和 Sites 作者。每次完成新预览都会触发独立审核。通过 `getReviewCoverage` 读取 `prepublishAudit.buyerAudit` 中的逐题答案、改稿要求、进度和错误信息。
+
+审核员用新会话读候选页面和产品依据。可凭证据修正的问题会退回现有 Sites Builder，创建一次定向的本地预览改稿。新版由另一个新会话逐项核对原问题，引用新版原文并关闭原来的 finding ID。资料不足、修后仍冲突或需要原审核人处理时，项目保留退回意见。同一候选版本的所有 HTML 合计最多自动审查 180,000 个字符，超出时转交人工复核。排除运行错误后，可对当前修订再次调用 `buildPreview` 触发重试。
+
+### KA 旅行竿验收
+
+2026 年 12 月 6 日的预览测试中，Builder 仅改了 LEGEND 的一个段落，在展开长度旁补上 **63 cm packed (rod only)**。独立审核员用规格依据 L1 核对型号、数值和单位，并确认箱套、航司与库存条件仍保留，随后关闭初审的同一条问题。六题的完整回答数由 2 变为 1，两次审核对另一题中珀斯现货的判定不同。放行依据是原先的产品信息缺口得到修正。两次构建的交付类型均为预览。[查看逐版回执和原文差异](evidence/ka-travel-rods/repair.json)
+
+在启用了自动审核的测试安装中复跑，可在已有的输出目录下得到新建的项目、改前和改后 HTML，以及两次审核回执。命令使用 `geo-agent-mcp` 中固定的六题与公开规格。
+
+```powershell
+$env:OPENMAUS_SITE_AGENT = '<已安装自动审核的 site-agent>'
+node integrations/site-agent/release-gate/ka-preview-trial.mjs <geo-agent-mcp>/tests/fixtures/ka-travel-rods <测试输出目录>
+node --test integrations/site-agent/release-gate/buyer-loop.test.mjs integrations/site-agent/release-gate/release-gate.test.mjs
+```
+
 ## 采购数据接入的独立模拟样例
 
 这个接入示例为一款红色鞋生成单页采购预览。企业运营者在本机绑定项目、企业、公开厂名、款号、颜色和可展示字段。适配器通过企业 MCP 的 `query_verified_knowledge` 读取 `footwear.moq`，要求企业、款号、颜色和单位完全匹配。缺少当前已审核值时，重新生成的页面显示“红色款起订量待确认”。可编辑的询价草稿始终带入本页型号和颜色。颜色块是示意图。
