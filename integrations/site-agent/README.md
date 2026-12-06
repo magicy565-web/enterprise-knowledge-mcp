@@ -1,4 +1,28 @@
-# site-agent 采购产品页预览
+# OpenMaus 建站与发布前审核
+
+OpenMaus 团队完成候选网站后，由 site-agent 为本版创建“发布前 GEO/SEO 独立复核”任务。验收员在建站项目里读成品、对照已授权的企业知识，提交放行或退回意见。负责人在同一个项目里看结果、改稿和发起发布。
+
+## 接入建站团队
+
+在保存 OpenMaus 建站工具的环境运行以下命令。安装程序检查现有文件是否兼容，可重复运行。已启动的 site-agent 服务在下次启动时加载更新。
+
+```powershell
+python integrations/site-agent/release-gate/install.py <site-agent目录>
+```
+
+1. 使用现有建站流程完成预览。`getSitesBuild` 返回 `preview_ready` 或 `buildPreview` 完成时，读取回执的 `prepublishAudit`。它列出项目、修订、将要交付的文件摘要、页面清单和自动 SEO 发现。独立审核针对实际交付文件，预览服务添加的客服组件可能与交付配置不同。
+2. 验收员调用 `getReviewCoverage`，用同一个 `projectId`、`candidatePage` 和 `sourceHash` 读取页面 HTML；遇到 `nextOffset` 时继续分页。在 Builder 的预览中实走询价等关键操作，以当前授权的企业事实核对范围和单位。按页面的发布意图检查标题、摘要、抓取指令、结构化数据与链接。预览阶段无法实测的正式域名、搜索收录和 AI 引用在结论中注明。
+3. 用 `reviewSiteVersion` 提交 `discoveryAudit`。报告记录 `reviewer`、`sourceHash`、`geo` 和 `seo` 两组观察。每组逐项填写 `page`、逐字 HTML `quote`、依据 `basis` 和实测结果 `observation`。SEO 观察还要写明该页预期 `indexing` 为 `index` 或 `exclude`。有阻断项时用 `changes_requested` 写明受影响的阶段、原文、修改要求与复查条件。
+4. 通过后，由原有的 `beginSitesBuild(delivery="deploy", authoringMode="supplied")` 在收到发布指令时交付这份源码。新版、未复核版和在打包时发生变化的文件都会被拦下。OpenMaus 当前这个入口对接 Sites 私有部署，公开域名的访问控制由托管端管理。
+
+运行发布关卡回归用例：
+
+```powershell
+$env:OPENMAUS_SITE_AGENT = '<安装后的 site-agent 目录>'
+node --test integrations/site-agent/release-gate/release-gate.test.mjs
+```
+
+## 采购数据接入的独立模拟样例
 
 这个接入示例为一款红色鞋生成单页采购预览。企业运营者在本机绑定项目、企业、公开厂名、款号、颜色和可展示字段。适配器通过企业 MCP 的 `query_verified_knowledge` 读取 `footwear.moq`，要求企业、款号、颜色和单位完全匹配。缺少当前已审核值时，重新生成的页面显示“红色款起订量待确认”。可编辑的询价草稿始终带入本页型号和颜色。颜色块是示意图。
 

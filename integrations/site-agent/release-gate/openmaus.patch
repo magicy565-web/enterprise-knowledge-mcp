@@ -1,0 +1,324 @@
+diff --git a/audit.mjs b/audit.mjs
+index 8ee198b..9057cc7 100644
+--- a/audit.mjs
++++ b/audit.mjs
+@@ -1,6 +1,6 @@
+ import { posix } from 'node:path';
+ 
+-function attributes(tag) {
++export function attributes(tag) {
+   const result = {};
+   for (const match of tag.matchAll(/([^\s=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
+     result[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4];
+diff --git a/runtime.mjs b/runtime.mjs
+index ae80c8e..b333a80 100644
+--- a/runtime.mjs
++++ b/runtime.mjs
+@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
+ import { isIP } from 'node:net';
+ import { applyAuthoredSupport, assertPublicSupport, inlineMediaAsset, inlineMediaLimit, renderSite } from './render.mjs';
+ import { previewSupport } from './preview-support.mjs';
++import { discoveryStatus, queueDiscoveryAudit, validateDiscoveryAudit } from './release-audit.mjs';
+ import { auditSite } from './audit.mjs';
+ import { readSitesSnapshot } from './review-coverage.mjs';
+ import { referenceCoverage, runReferenceChecks } from './reference-checks.mjs';
+@@ -136,6 +137,12 @@ const referenceFeature = object({
+     pages:array(object({pagePath:line(1000),status:checkStatus,observation:line(1500)}),121,1)
+   },['target','contentRevision','status','expected','observation']),
+ }, ['id','name','behavior','coverage']);
++const pageObservation = {page:line(512), quote:line(1600), basis:line(1500), observation:line(2000)};
++const discoveryAudit = object({
++  sourceHash:{...line(64),pattern:'^[a-f0-9]{64}$'}, reviewer:line(180),
++  geo:array(object(pageObservation),100,1),
++  seo:array(object({...pageObservation,indexing:choice(['index','exclude'])}),100,1),
++});
+ export const toolSchemas = {
+   getSiteComponents:object({projectId:line(64),name:slug,sourceProjectId:line(64),version:line(64)},['projectId']),
+   saveSiteComponent:object({...liveProject,name:slug,description:line(1200),entry:line(220),usage:line(4000),interface:line(4000),
+@@ -173,7 +180,7 @@ export const toolSchemas = {
+   submitReview: object({
+     ...liveProject, previewRevision: int, decision: choice(['approved', 'changes_requested']),
+     target: choice(['local', 'sites']), buildId: line(64),
+-    summary: line(4000), findings: array(manualFinding, 50),
++    discoveryAudit, summary: line(4000), findings: array(manualFinding, 50),
+     resolutions: array(object({ id: line(64), note: line(2000) }), 100),
+   }, [...Object.keys(liveProject), 'previewRevision', 'decision', 'summary', 'findings']),
+ };
+@@ -478,7 +485,9 @@ function buildProjectPreview(root, draft) {
+   const paths = previewPaths(root,draft.id,draft.contentRevision);
+   const directory = paths.previewDirectory;
+   const existing = existsSync(directory);
+-  if (existing && draft.preview?.previewRevision === draft.contentRevision && existsSync(paths.indexPath)) return false;
++  if (existing && draft.preview?.previewRevision === draft.contentRevision && existsSync(paths.indexPath)) {
++    return queueDiscoveryAudit(draft);
++  }
+   const files = draft.importedSource ? importedSnapshot(root,draft) : existing ? readSiteTree(directory) : renderSite(draft);
+   if (!existing || draft.importedSource) {
+     const policy = previewSupport(root,draft.id,draft.contentRevision,draft);
+@@ -495,6 +504,7 @@ function buildProjectPreview(root, draft) {
+   if (!existing) writePreview(directory,files);
+   else if (draft.importedSource && treeHash(readSiteTree(directory)) !== treeHash(files)) throw new Error('Existing preview does not match this revision');
+   draft.needsReview = [];
++  queueDiscoveryAudit(draft);
+   draft.preview = {previewRevision:draft.contentRevision,sourceHash:treeHash(files),...paths,findings:auditSite(files)};
+   draft.status = 'awaiting_review';
+ }
+@@ -594,12 +604,30 @@ export function createRuntime(rootDir) {
+       throw error;
+     }
+   }
++  function releaseCandidate(state) {
++    if (!state.preview || state.preview.previewRevision !== state.contentRevision) throw new Error('请先构建当前修订的成品。');
++    const job = {delivery:'deploy',authoringMode:'supplied',brief:cloudBrief(state,null)};
++    const {files} = api.filesForJob(state,job);
++    if (!files) throw new Error('当前修订缺少可交付的成品。');
++    const sourceHash = treeHash(files);
++    const pages = Object.keys(files).filter(path => /\.html?$/i.test(path)).sort();
++    const candidate = {sourceHash, pages, automatedFindings:auditSite(files)};
++    return {files,candidate};
++  }
++  function requireRelease(state) {
++    const {candidate} = releaseCandidate(state);
++    const review = state.reviewHistory.findLast(r => (r.target ?? 'local') === 'local' && r.previewRevision === state.contentRevision);
++    if (discoveryStatus(state,candidate).status !== 'approved' || !unchangedReview(state,review,'local')) {
++      throw new Error('当前版本的发布前 GEO/SEO 独立复核尚未通过。');
++    }
++    return candidate.sourceHash;
++  }
+   function revisedInputs(state) {
+     state.contentRevision++;
+     state.stageRevisions.components = state.contentRevision;
+     state.status = 'draft';
+   }
+-  return {
++  const api = {
+     close() { db.close(); },
+     listProjects(args = {}) {
+       validate(toolSchemas.listProjects, args, 'listProjects');
+@@ -776,17 +804,52 @@ export function createRuntime(rootDir) {
+       else list.push({name:args.name,source:args.source});
+       return this.saveStage({projectId:args.projectId,expectedRevision:args.expectedRevision,stage:'components',data:components});
+     },
+-    beginSitesBuild(args) {
++    getPrepublishAudit({projectId,candidatePage,sourceHash,offset = 0}) {
++      const state = read(projectId);
++      try {
++        const {files,candidate} = releaseCandidate(state);
++        const gate = discoveryStatus(state,candidate);
++        if (candidatePage !== undefined) {
++          if (candidate.sourceHash !== sourceHash || !candidate.pages.includes(candidatePage) ||
++              !Number.isSafeInteger(offset) || offset < 0) throw new Error('请指定当前摘要、有效页面和读取位置。');
++          const html = String(files[candidatePage]);
++          gate.excerpt = {page:candidatePage,offset,html:html.slice(offset,offset + 12000),
++            nextOffset:offset + 12000 < html.length ? offset + 12000 : null};
++        }
++        if (gate.status === 'approved') requireRelease(state);
++        return gate;
++      } catch (error) {
++        return {status:'blocked', previewRevision:state.contentRevision, reason:error.message};
++      }
++    },
++    beginReviewedDeployment(args) {
++      if (args.authoringMode === 'sites' || args.brief || args.focusFiles || args.addressedStages) {
++        throw new Error('请先在预览中完成改稿，再发布审核通过的原版本。');
++      }
++      const reviewedSourceHash = requireRelease(read(args.projectId));
++      return this.beginSitesBuild({...args,delivery:'deploy',authoringMode:'supplied'}, reviewedSourceHash);
++    },
++    checkDeploymentReview({projectId,buildId}) {
++      const state = read(projectId);
++      const job = state.sites.builds.find(item => item.buildId === buildId);
++      if (!job?.reviewedSourceHash || job.contentRevision !== state.contentRevision ||
++          job.authoringMode !== 'supplied' || job.reviewedSourceHash !== requireRelease(state)) {
++        throw new Error('部署任务缺少与本版成品一致的 GEO/SEO 放行记录。');
++      }
++      return job.reviewedSourceHash;
++    },
++    beginSitesBuild(args, reviewedSourceHash) {
+       const delivery = args.delivery ?? 'deploy';
+       const request = args.brief && publicText(args.brief);
+       const currentJob = state => state.sites.builds.findLast(job => {
+-        if ((job.delivery ?? 'deploy') !== delivery) return false;
++        if ((job.delivery ?? 'deploy') !== delivery || (reviewedSourceHash && job.reviewedSourceHash !== reviewedSourceHash)) return false;
+         if (job.status === 'preview_ready') return job.previewRevision === state.contentRevision && (!request || job.brief.request === request);
+         return job.contentRevision === state.contentRevision;
+       });
+       const state = mutate('beginSitesBuild', args, (draft) => {
+         if (delivery === 'preview' && args.authoringMode === 'supplied') throw new Error('Use buildPreview to inspect exact supplied source, or choose sites to author a local revision');
+         if (args.focusFiles?.some(name => !name.split('/').every(validPart))) throw new Error('Focus files must be public paths within the site');
++        if (reviewedSourceHash && reviewedSourceHash !== requireRelease(draft)) throw new Error('请重新复核最新发布版本。');
+         const job = currentJob(draft);
+         if (job) {
+           if (args.authoringMode && args.authoringMode !== (job.authoringMode ?? 'supplied')) throw new Error('This revision already has a build in another authoring mode');
+@@ -808,7 +871,7 @@ export function createRuntime(rootDir) {
+         if (args.focusFiles?.length) brief.focusFiles = [...args.focusFiles];
+         draft.sites.builds.push({
+           buildId: randomUUID(), contentRevision: draft.contentRevision, status: 'queued', attempt: 1,
+-          delivery, authoringMode:mode, ...(delivery === 'preview' && {addressedStages:[...new Set(['components',...(args.addressedStages ?? [])])]}),
++          ...(reviewedSourceHash && {reviewedSourceHash}), delivery, authoringMode:mode, ...(delivery === 'preview' && {addressedStages:[...new Set(['components',...(args.addressedStages ?? [])])]}),
+           requestedAtRevision: draft.revision, createdAt: now, updatedAt: now, brief,
+         });
+       }, (draft) => {
+@@ -829,6 +892,9 @@ export function createRuntime(rootDir) {
+       const state = read(args.projectId);
+       const job = state.sites.builds.find((j) => j.buildId === args.buildId);
+       if (!job || job.contentRevision !== state.contentRevision) throw new Error('Build source is available only for the current Sites job revision');
++      return api.filesForJob(state,job);
++    },
++    filesForJob(state,job) {
+       const source = { projectId: state.id, buildId: job.buildId, contentRevision: job.contentRevision, files: null };
+       if (job.authoringMode === 'sites') {
+         source.toolkitFiles = storefrontFiles(job.brief.openMaus?.modules?.map(module=>module.name) ?? []);
+@@ -1002,11 +1068,16 @@ export function createRuntime(rootDir) {
+         } else if (args.buildId || !state.preview || state.needsReview.length || state.preview.previewRevision !== args.previewRevision) {
+           throw new Error('Build and inspect a current local preview before reviewing');
+         }
++        if (args.discoveryAudit) {
++          if (cloud) throw new Error('请在发布前对候选版本提交这份报告。');
++          const {files,candidate} = releaseCandidate(state);
++          validateDiscoveryAudit(files,candidate,args.discoveryAudit,args.decision);
++        }
+         const previous = state.reviewHistory.findLast((r) => (r.target ?? 'local') === target && r.previewRevision === args.previewRevision && (!cloud || r.buildId === args.buildId));
+         const coverage = referenceCoverage(state,target);
+         const gaps = referenceReviewGaps(state,target);
+         const decision = gaps.length ? 'changes_requested' : args.decision;
+-        if (!gaps.length && previous?.decision === 'approved' && unchangedReview(state,previous,target)) throw new Error('This preview has already been approved against these criteria');
++        if (!gaps.length && previous?.decision === 'approved' && unchangedReview(state,previous,target) && (!args.discoveryAudit || (args.decision === 'approved' && previous.discoveryAudit?.sourceHash === args.discoveryAudit.sourceHash))) throw new Error('This preview has already been approved against these criteria');
+         const automatedFindings = cloud ? deployment.findings : state.preview.findings;
+         const resolutions = args.resolutions ?? [];
+         const resolved = new Set();
+@@ -1038,6 +1109,7 @@ export function createRuntime(rootDir) {
+         }
+         state.openFindings = stillOpen;
+         state.reviewHistory.push({
++          ...(args.discoveryAudit && {discoveryAudit:args.discoveryAudit}),
+           referenceCoverageTarget:target,
+           ...(state.referencePages.length ? { referenceCoverage:coverage } : {}),
+           iteration: state.reviewHistory.length + 1, reviewedAt: new Date().toISOString(), previewRevision: args.previewRevision,
+@@ -1045,8 +1117,11 @@ export function createRuntime(rootDir) {
+           ...(decision !== args.decision ? {requestedDecision:args.decision,requestedSummary:args.summary} : {}),
+           decision, summary:decision === args.decision ? args.summary : '本版有 '+gaps.length+' 项已采用的行为验证失败，请按所列页面和证据修订。', findings, resolutions, automatedFindings: automatedFindings ?? null,
+         });
++        const auditTask = state.tasks.find(task => task.id === 'geo-seo-' + args.previewRevision);
++        if (auditTask && args.discoveryAudit) auditTask.status = 'done';
+         state.status = decision;
+       });
+     },
+   };
++  return api;
+ }
+diff --git a/server.mjs b/server.mjs
+index 08e8a2d..e62455b 100644
+--- a/server.mjs
++++ b/server.mjs
+@@ -37,14 +37,15 @@ const descriptions = {
+   updateTask: 'Record work, research or user questions. After coordinate_bots actually dispatches work, save assigneeBotId, the assignment receipt in reference, and the relevant featureIds. Read assignment_status before marking it done.',
+   saveStage: 'Save a design deliverable or revision. Replaces the named stage document. getExecutionChain(stage) gives its input schema. Components can contain authored markup and script; visual can contain authored CSS.',
+   buildPreview: 'Render an immutable snapshot of this project version. Inspect its local URL and findings. Edit the project source before building a new version. Existing preview directories and source snapshots are historical review evidence.',
+-  submitReview: 'Review one previewRevision. Failed, in-scope observations can return the work to its owner. Read the returned decision and actionable findings. Rebuild and rerun the original failing paths before submitting their resolution IDs.',
++  submitReview: 'For the prepublication GEO/SEO check, send discoveryAudit against the candidate returned by getReviewCoverage. Include exact HTML excerpts, fact sources and observations. Review one previewRevision. Failed, in-scope observations can return the work to its owner. Read the returned decision and actionable findings. Rebuild and rerun the original failing paths before submitting their resolution IDs.',
+   getExecutionChain: 'Get the siteStandard for this project, visitor outcome, applicable page purposes, role briefs and acceptance observations alongside the next operation. Set stage to inspect any design-stage input schema.',
+-  beginSitesBuild: 'Ask the official OpenAI Sites skill to author or revise this project. Use delivery=preview for a local Sites-authored version and no hosting operation. Use delivery=deploy for the same hosted Site. Publishing the current unaltered Sites-authored preview reuses its source. Use focusFiles to bring a targeted edit into context. Poll getSitesBuild.',
++  beginSitesBuild: 'Deployment requires an approved independent GEO/SEO report for the exact candidate. Ask the official OpenAI Sites skill to author or revise this project. Use delivery=preview for a local Sites-authored version and no hosting operation. Use delivery=deploy for the same hosted Site. Publishing the current unaltered Sites-authored preview reuses its source. Use focusFiles to bring a targeted edit into context. Poll getSitesBuild.',
+   getSitesBuild: 'Return the current build progress and actual deliverable. A local preview_ready receipt contains previewUrl and previewRevision; review target=local. A deployed receipt identifies the hosted version; review target=sites.',
+ };
+ const schemas = { ...toolSchemas, getExecutionChain: {type:'object', properties:{projectId:{type:'string'},stage:{type:'string',enum:[...stages,'review']}},required:['projectId'],additionalProperties:false} };
+ schemas.getStorefrontModules = {type:'object',properties:{name:{type:'string',enum:storefrontModuleNames},page:{type:'string',enum:Object.keys(storefrontPatterns)}},additionalProperties:false};
+ schemas.getReviewCoverage = {type:'object',properties:{projectId:{type:'string'},target:{type:'string',enum:['local','sites']},
++  candidatePage:{type:'string',maxLength:512},sourceHash:{type:'string',pattern:'^[a-f0-9]{64}$'},offset:{type:'integer',minimum:0},
+   visualPage:{type:'string',minLength:1,maxLength:1000},compareRevision:{type:'integer',minimum:0}},required:['projectId'],additionalProperties:false};
+ schemas.getVisitorPreview = toolSchemas.getProject;
+ const tools = [...Object.entries(schemas).map(([name,inputSchema]) => ({name,description:descriptions[name],inputSchema})), ...moduleDefinitions(schemas)];
+@@ -103,6 +104,7 @@ async function callTool(name, args) {
+     const state = runtime.getProject({projectId:args.projectId});
+     const coverage = inspectReviewCoverage(root,state,args.target);
+     if (args.visualPage !== undefined) coverage.screenshots = await captureReviewViews(root,state,args.visualPage,args.compareRevision);
++    if (args.target !== 'sites') coverage.prepublishAudit = runtime.getPrepublishAudit(args);
+     return coverage;
+   }
+   if (name === 'getVisitorPreview') {
+@@ -113,12 +115,13 @@ async function callTool(name, args) {
+   if (name === 'getSiteModule') return runtime.getSiteModule(args);
+   if (name === 'restoreSiteSource') return runtime.restoreSiteSource(args);
+   if (name === 'beginSitesBuild' || name === 'getSitesBuild') {
+-    const job = runtime[name](args);
++    const job = name === 'beginSitesBuild' && args.delivery !== 'preview'
++      ? runtime.beginReviewedDeployment(args) : runtime[name](args);
+     await wakeSitesWorker(root,job);
+     const {brief,...status} = job;
+     if (job.delivery === 'preview' && job.status === 'preview_ready') {
+       const state = runtime.getProject({projectId:args.projectId});
+-      return {...status,...await linkPreview(state,{previewRevision:job.previewRevision}),reviewTarget:'local'};
++      return {...status,...await linkPreview(state,{previewRevision:job.previewRevision}),reviewTarget:'local',prepublishAudit:runtime.getPrepublishAudit(args)};
+     }
+     return status;
+   }
+@@ -130,7 +133,7 @@ async function callTool(name, args) {
+   if (name === 'buildPreview') {
+     const result = runtime.buildPreview(args);
+     const state = runtime.getProject({projectId:args.projectId});
+-    return {...await linkPreview(state,result), executionChain:executionChain(state)};
++    return {...await linkPreview(state,result), prepublishAudit:runtime.getPrepublishAudit(args), executionChain:executionChain(state)};
+   }
+   const state = await runtime[name](args);
+   const chain = executionChain(state);
+diff --git a/sites-source.mjs b/sites-source.mjs
+index b942235..62a70c7 100644
+--- a/sites-source.mjs
++++ b/sites-source.mjs
+@@ -348,7 +348,7 @@ async function reconcile(dist, files, previous, pending, journal) {
+   return hashes;
+ }
+ 
+-export async function prepareSitesSource({ workspace, projectId, credential, firstBuild, files, baselineFiles, moduleFiles, componentFiles, mediaFiles, brief, archivePath, guard, authorWithSites = false }) {
++export async function prepareSitesSource({ workspace, projectId, credential, firstBuild, files, baselineFiles, moduleFiles, componentFiles, mediaFiles, brief, archivePath, guard, reviewedSourceHash, authorWithSites = false }) {
+   const root = resolve(workspace);
+   const checkout = join(root, 'checkout');
+   const archive = resolve(archivePath);
+@@ -422,6 +422,9 @@ export async function prepareSitesSource({ workspace, projectId, credential, fir
+   }
+   const hashes = await reconcile(dist, desired, previous, pending, journal);
+   await guard?.();
++  if (reviewedSourceHash && treeHash(await localSiteFiles(dist)) !== reviewedSourceHash) {
++    throw new Error('待交付目录与 GEO/SEO 审核的成品摘要不一致。');
++  }
+   const result = await workflow({ source, commands: [], archivePath: archive });
+   await atomicJson(ledger, hashes);
+   await unlink(journal);
+diff --git a/sites-worker.mjs b/sites-worker.mjs
+index 36e8a10..ad85e20 100644
+--- a/sites-worker.mjs
++++ b/sites-worker.mjs
+@@ -73,6 +73,7 @@ async function execute(root, projectId, buildId) {
+   const set = changes => rt.recordSitesBuild({projectId,buildId,attempt,status:'building',...changes});
+   const guard = () => {
+     const current = get();
++    if (start.delivery !== 'preview') rt.checkDeploymentReview({projectId,buildId});
+     if (current.attempt !== attempt || !current.isCurrent) throw new Error('项目已有新修订，请构建最新内容。');
+   };
+   try {
+@@ -89,6 +90,7 @@ async function execute(root, projectId, buildId) {
+       rt.finishSitesPreview({projectId,buildId,attempt},files);
+       return;
+     }
++    guard();
+     set({progress:'连接 OpenAI Sites'});
+     const folder = join(root,'sites',projectId);
+     await mkdir(folder,{recursive:true});
+@@ -143,7 +145,7 @@ async function execute(root, projectId, buildId) {
+           packed = await prepareSitesSource({workspace:join(folder,'source'),projectId:remote,credential,firstBuild:!job.latestDeployment,
+             files:source.files,baselineFiles:source.baselineFiles,moduleFiles:{...source.toolkitFiles,...source.moduleFiles},
+             componentFiles:source.componentFiles,mediaFiles:source.mediaFiles,brief,
+-            authorWithSites:job.authoringMode === 'sites',archivePath:join(folder,buildId+'-'+attempt+'.tar.gz'),guard});
++            reviewedSourceHash:job.reviewedSourceHash,authorWithSites:job.authoringMode === 'sites',archivePath:join(folder,buildId+'-'+attempt+'.tar.gz'),guard});
+         }
+         if (packed.project_id !== remote || !packed.commit_sha || !packed.archive) throw new Error('Sites 构建包没有匹配的源码版本。');
+         if (source.files && job.authoringMode !== 'sites') findings = auditSite(source.files);
+@@ -152,6 +154,7 @@ async function execute(root, projectId, buildId) {
+         const existing = await versionForCommit(provider,remote,packed.commit_sha);
+         deployment = existing?.deployment_id ? await query(existing.deployment_id) : null;
+         if (!deployment || deployment.status === 'failed') {
++          guard();
+           deployment = existing?.archive_storage ? await provider.call('deploy_private_site_version',{...identity,version_id:existing.id})
+             : await deploySource(provider,remote,packed);
+         }
