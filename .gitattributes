@@ -1,3 +1,4 @@
 tests/fixtures/manufacturing/media/* binary
 integrations/site-agent/evidence/sim77/served-page.txt -text
 integrations/site-agent/audit.md text eol=lf
+integrations/site-agent/release-gate/openmaus.patch text eol=lf whitespace=-blank-at-eol
