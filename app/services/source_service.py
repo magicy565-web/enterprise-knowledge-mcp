@@ -87,6 +87,8 @@ async def create_source(
     content: bytes,
     storage: S3ObjectStorage,
 ) -> tuple[Source, bool]:
+    if principal.company_id and principal.company_id != company_id:
+        raise LookupError("Company not found")
     company_result = await session.execute(
         select(Company).where(
             Company.id == company_id,
@@ -156,12 +158,10 @@ async def create_source(
 async def get_source(
     session: AsyncSession, principal: Principal, source_id: UUID
 ) -> Source | None:
-    result = await session.execute(
-        select(Source).where(
-            Source.id == source_id,
-            Source.tenant_id == principal.tenant_id,
-        )
-    )
+    query = select(Source).where(Source.id == source_id, Source.tenant_id == principal.tenant_id)
+    if principal.company_id:
+        query = query.where(Source.company_id == principal.company_id)
+    result = await session.execute(query)
     return result.scalar_one_or_none()
 
 
@@ -180,15 +180,12 @@ async def list_company_sources(
 
 
 async def latest_artifact(
-    session: AsyncSession, principal: Principal, source_id: UUID
+    session: AsyncSession, principal: Principal, source_id: UUID, artifact_id: UUID | None = None
 ) -> ParseArtifact | None:
-    result = await session.execute(
-        select(ParseArtifact)
-        .where(
-            ParseArtifact.source_id == source_id,
-            ParseArtifact.tenant_id == principal.tenant_id,
-        )
-        .order_by(ParseArtifact.created_at.desc())
-        .limit(1)
+    query = select(ParseArtifact).where(
+        ParseArtifact.source_id == source_id, ParseArtifact.tenant_id == principal.tenant_id
     )
+    if artifact_id is not None:
+        query = query.where(ParseArtifact.id == artifact_id)
+    result = await session.execute(query.order_by(ParseArtifact.created_at.desc()).limit(1))
     return result.scalar_one_or_none()

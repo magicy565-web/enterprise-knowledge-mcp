@@ -1,0 +1,523 @@
+{
+  "id": "stone",
+  "version": "1.0.0",
+  "aliases": [
+    "natural stone",
+    "天然石材制造",
+    "天然石材",
+    "石材厂"
+  ],
+  "categories": {
+    "slab": [
+      "slab",
+      "大板"
+    ],
+    "tile": [
+      "stone tile",
+      "石材地砖"
+    ],
+    "cut-to-size": [
+      "cut-to-size",
+      "工程板"
+    ]
+  },
+  "applications": {
+    "flooring": [
+      "flooring",
+      "地面铺装"
+    ],
+    "facade": [
+      "facade",
+      "幕墙"
+    ],
+    "countertop": [
+      "countertop",
+      "台面"
+    ]
+  },
+  "fields": [
+    {
+      "field_id": "stone.stone_type",
+      "name": "Stone type",
+      "aliases": [
+        "石种"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "material selection",
+      "evidence": [
+        "material identification sheet",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to stone type or the supporting material identification sheet",
+      "review_days": 365,
+      "question_zh": "这批石材的岩性和贸易名称分别是什么？",
+      "question": "Which geological stone type and trade name describe the lot?"
+    },
+    {
+      "field_id": "stone.origin",
+      "name": "Quarry origin",
+      "aliases": [
+        "矿山产地"
+      ],
+      "type": "text",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "high",
+      "buyer_relevance": "origin traceability",
+      "evidence": [
+        "quarry record",
+        "employee confirmation"
+      ],
+      "reviewer": "sourcing",
+      "refresh_on": "Changes to quarry origin or the supporting quarry record",
+      "review_days": 365,
+      "question_zh": "这批荒料来自哪个矿山，对应哪个荒料批号？",
+      "question": "Which quarry and block lot supplied this material?"
+    },
+    {
+      "field_id": "stone.thickness",
+      "name": "Thickness",
+      "aliases": [
+        "厚度"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "product",
+        "lot"
+      ],
+      "priority": "high",
+      "buyer_relevance": "installation fit",
+      "evidence": [
+        "dimension sheet",
+        "employee confirmation"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to thickness or the supporting dimension sheet",
+      "review_days": 365,
+      "question_zh": "这笔订单的成品名义厚度是多少，使用什么单位？",
+      "question": "What nominal finished thickness and unit apply to the order?",
+      "units": [
+        "mm",
+        "cm",
+        "毫米"
+      ],
+      "unit_conversions": {
+        "cm": [
+          "mm",
+          "10"
+        ],
+        "毫米": [
+          "mm",
+          "1"
+        ]
+      }
+    },
+    {
+      "field_id": "stone.tolerance",
+      "name": "Thickness tolerance",
+      "aliases": [
+        "厚度公差"
+      ],
+      "type": "text",
+      "applicability": [
+        "product",
+        "lot"
+      ],
+      "priority": "high",
+      "buyer_relevance": "installation fit",
+      "evidence": [
+        "inspection report",
+        "employee confirmation"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to thickness tolerance or the supporting inspection report",
+      "review_days": 365,
+      "question_zh": "该批成品厚度的正负偏差各是多少？",
+      "question": "What positive and negative thickness deviations were measured?"
+    },
+    {
+      "field_id": "stone.finish",
+      "name": "Surface finish",
+      "aliases": [
+        "表面处理"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "appearance and use",
+      "evidence": [
+        "approved finish sample",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to surface finish or the supporting approved finish sample",
+      "review_days": 365,
+      "question_zh": "这批产品采用哪种表面处理，以哪块签样为准？",
+      "question": "Which finish and reference sample govern this surface?"
+    },
+    {
+      "field_id": "stone.slab_size",
+      "name": "Slab dimensions",
+      "aliases": [
+        "板材规格"
+      ],
+      "type": "text",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "high",
+      "buyer_relevance": "cutting yield",
+      "evidence": [
+        "slab inventory",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to slab dimensions or the supporting slab inventory",
+      "review_days": 365,
+      "question_zh": "这个批次可用大板的长度和宽度范围是多少？",
+      "question": "Which usable lengths and widths are available in this lot?"
+    },
+    {
+      "field_id": "stone.absorption",
+      "name": "Water absorption",
+      "aliases": [
+        "吸水率"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "high",
+      "buyer_relevance": "environment suitability",
+      "evidence": [
+        "lab report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to water absorption or the supporting lab report",
+      "review_days": 365,
+      "question_zh": "这个批次的吸水率、单位和检测报告是什么？",
+      "question": "Which absorption result, unit and report apply to this lot?",
+      "units": [
+        "%"
+      ]
+    },
+    {
+      "field_id": "stone.density",
+      "name": "Bulk density",
+      "aliases": [
+        "体积密度"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "load estimation",
+      "evidence": [
+        "lab report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to bulk density or the supporting lab report",
+      "review_days": 365,
+      "question_zh": "实测体积密度是多少，试样条件是什么？",
+      "question": "What measured bulk density and test conditions are documented?",
+      "units": [
+        "kg/m3",
+        "g/cm3"
+      ],
+      "unit_conversions": {
+        "g/cm3": [
+          "kg/m3",
+          "1000"
+        ]
+      }
+    },
+    {
+      "field_id": "stone.flexural",
+      "name": "Flexural strength",
+      "aliases": [
+        "抗折强度"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "high",
+      "buyer_relevance": "engineering selection",
+      "evidence": [
+        "lab report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to flexural strength or the supporting lab report",
+      "review_days": 365,
+      "question_zh": "抗折强度是多少，取样方向和实验条件是什么？",
+      "question": "Which flexural result, orientation and test condition apply?",
+      "units": [
+        "MPa"
+      ]
+    },
+    {
+      "field_id": "stone.compression",
+      "name": "Compressive strength",
+      "aliases": [
+        "抗压强度"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "engineering selection",
+      "evidence": [
+        "lab report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to compressive strength or the supporting lab report",
+      "review_days": 365,
+      "question_zh": "抗压强度是多少，试样处于什么状态？",
+      "question": "Which compression result and specimen condition were recorded?",
+      "units": [
+        "MPa"
+      ]
+    },
+    {
+      "field_id": "stone.slip",
+      "name": "Slip test",
+      "aliases": [
+        "防滑测试"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "flooring suitability",
+      "evidence": [
+        "test report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to slip test or the supporting test report",
+      "review_days": 365,
+      "question_zh": "选定表面处理的干态或湿态防滑数据在哪里？",
+      "question": "Which wet or dry slip test covers the selected finish?"
+    },
+    {
+      "field_id": "stone.frost",
+      "name": "Freeze thaw result",
+      "aliases": [
+        "冻融性能"
+      ],
+      "type": "text",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "exterior suitability",
+      "evidence": [
+        "test report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to freeze thaw result or the supporting test report",
+      "review_days": 365,
+      "question_zh": "用于室外的这一批次有没有冻融试验结果？",
+      "question": "What freeze-thaw test result is available for exterior use?"
+    },
+    {
+      "field_id": "stone.shade",
+      "name": "Shade range",
+      "aliases": [
+        "色差范围"
+      ],
+      "type": "text",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "high",
+      "buyer_relevance": "appearance acceptance",
+      "evidence": [
+        "range sample",
+        "employee confirmation"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to shade range or the supporting range sample",
+      "review_days": 365,
+      "question_zh": "该批次的色差边界以哪些范围样为准？",
+      "question": "Which approved range samples define the lot shade variation?"
+    },
+    {
+      "field_id": "stone.vein",
+      "name": "Vein direction",
+      "aliases": [
+        "纹理方向"
+      ],
+      "type": "text",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "layout planning",
+      "evidence": [
+        "layout drawing",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to vein direction or the supporting layout drawing",
+      "review_days": 365,
+      "question_zh": "排版图如何标出切割时的纹理方向？",
+      "question": "How is vein direction marked for the cut layout?"
+    },
+    {
+      "field_id": "stone.repair",
+      "name": "Resin and repairs",
+      "aliases": [
+        "补胶修复"
+      ],
+      "type": "text",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "finish compatibility",
+      "evidence": [
+        "treatment record",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to resin and repairs or the supporting treatment record",
+      "review_days": 365,
+      "question_zh": "板材是否用过树脂、背网或补胶，哪份记录可查？",
+      "question": "What resin, mesh or repair treatment was applied?"
+    },
+    {
+      "field_id": "stone.edge",
+      "name": "Edge profile",
+      "aliases": [
+        "边型"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "fabrication fit",
+      "evidence": [
+        "shop drawing",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to edge profile or the supporting shop drawing",
+      "review_days": 365,
+      "question_zh": "批准的加工图规定了哪种边型和半径？",
+      "question": "Which edge profile and radius are shown on the approved drawing?"
+    },
+    {
+      "field_id": "stone.cutouts",
+      "name": "Cutout limits",
+      "aliases": [
+        "开孔要求"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "fabrication feasibility",
+      "evidence": [
+        "shop drawing",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to cutout limits or the supporting shop drawing",
+      "review_days": 365,
+      "question_zh": "开孔离边的距离、孔角圆弧有什么加工要求？",
+      "question": "Which clearances and corner radii are required around cutouts?"
+    },
+    {
+      "field_id": "stone.lead_time",
+      "name": "Fabrication lead time",
+      "aliases": [
+        "工程加工周期"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "project schedule",
+      "evidence": [
+        "fabrication schedule",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to fabrication lead time or the supporting fabrication schedule",
+      "review_days": 365,
+      "question_zh": "加工图确认后，工程加工需多少天？",
+      "question": "After drawing approval, how long does fabrication take?",
+      "units": [
+        "days",
+        "天"
+      ],
+      "unit_conversions": {
+        "天": [
+          "days",
+          "1"
+        ]
+      }
+    },
+    {
+      "field_id": "stone.packing",
+      "name": "Crate packing",
+      "aliases": [
+        "装箱方式"
+      ],
+      "type": "text",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "transport damage",
+      "evidence": [
+        "packing plan",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to crate packing or the supporting packing plan",
+      "review_days": 365,
+      "question_zh": "石板如何分隔、固定、装箱并标识批次？",
+      "question": "How are slabs separated, braced and identified by lot in crates?"
+    },
+    {
+      "field_id": "stone.yield",
+      "name": "Usable yield",
+      "aliases": [
+        "出材率"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "lot"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "order costing",
+      "evidence": [
+        "cutting plan",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to usable yield or the supporting cutting plan",
+      "review_days": 365,
+      "question_zh": "这份排版切割计划预计的可用出材率是多少？",
+      "question": "What usable yield does the project cutting layout assume?",
+      "units": [
+        "%"
+      ]
+    }
+  ]
+}

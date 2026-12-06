@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import json
 import logging
-from uuid import UUID
+from pathlib import Path
+from uuid import UUID, uuid4
 
 from celery import Task
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.knowledge.ledger import Ledger
 from app.models.source import ParseArtifact, Source
 from app.services.clamav import MalwareDetectedError, scan_bytes
 from app.services.docling_client import DoclingClient, DoclingConversionError
@@ -46,22 +48,34 @@ def process_source(self: Task, source_id: str, tenant_id: str) -> dict[str, str]
         content_type = source.content_type
         storage_key = source.storage_key
         company_id = source.company_id
-        attempt = source.processing_attempts
 
     try:
         storage = get_storage()
         original = storage.get_bytes(storage_key)
         scan_result = scan_bytes(original)
-        payload = DoclingClient().convert_file(filename, original, content_type)
+        if Path(filename).suffix.lower() in {".md", ".txt"}:
+            try:
+                text = original.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                payload = DoclingClient().convert_file(filename, original, content_type)
+                parser_name = "docling"
+            else:
+                parser_name = "utf8"
+                payload = {"document": {"md_content": text, "json_content": {"version": "1"}},
+                           "status": "success"}
+        else:
+            parser_name = "docling"
+            payload = DoclingClient().convert_file(filename, original, content_type)
         document = payload["document"]
         markdown = document.get("md_content") or ""
         document_json = document.get("json_content") or {}
         if not isinstance(document_json, dict):
             document_json = {"document": document_json}
 
+        artifact_id = uuid4()
         base_key = (
             f"tenants/{tenant_uuid}/companies/{company_id}/sources/{source_uuid}/"
-            f"parse-attempt-{attempt}"
+            f"artifacts/{artifact_id}"
         )
         markdown_key = f"{base_key}/document.md"
         json_key = f"{base_key}/document.json"
@@ -99,9 +113,10 @@ def process_source(self: Task, source_id: str, tenant_id: str) -> dict[str, str]
             if current is None:
                 return {"source_id": source_id, "status": "not_found"}
             artifact = ParseArtifact(
+                id=artifact_id,
                 tenant_id=tenant_uuid,
                 source_id=source_uuid,
-                parser_name="docling",
+                parser_name=parser_name,
                 parser_version=document_json.get("version"),
                 status="succeeded",
                 markdown_key=markdown_key,
@@ -111,6 +126,9 @@ def process_source(self: Task, source_id: str, tenant_id: str) -> dict[str, str]
                 metadata_json=metadata,
             )
             session.add(artifact)
+            session.flush()
+            ledger = Ledger(session, tenant_uuid, company_id, write=True)
+            ledger.ingest(current, artifact, markdown)
             current.processing_status = "parsed"
             current.last_error = None
             session.commit()

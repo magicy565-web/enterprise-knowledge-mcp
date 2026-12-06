@@ -1,6 +1,10 @@
 # Implementation status
 
-## Current snapshot: V0.2 implementation on feature branch
+## Manufacturing pilot
+
+The pilot adds company-scoped facts and evidence, versioned footwear and stone packs, employee interviews, review history, and a standard MCP reader. See the [synthetic acceptance procedure](manufacturing-pilot.md) for fixtures, commands and real-pilot gates.
+
+## Historical V0.2 baseline
 
 Branch: \`feat/v0.2-multimodal-ingestion\`
 

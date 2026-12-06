@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
@@ -97,6 +98,8 @@ async def list_sources(
     principal: Principal = Depends(get_current_principal),
     session: AsyncSession = Depends(get_db_session),
 ):
+    if principal.company_id and principal.company_id != company_id:
+        raise HTTPException(404, "Company not found")
     company_result = await session.execute(
         select(Company).where(
             Company.id == company_id,
@@ -120,8 +123,8 @@ async def read_source(
     return source
 
 
-@router.get("/sources/{source_id}/artifact", response_model=ParseArtifactRead)
-async def read_source_artifact(
+@router.get("/sources/{source_id}/original")
+async def original_file(
     source_id: UUID,
     principal: Principal = Depends(get_current_principal),
     session: AsyncSession = Depends(get_db_session),
@@ -129,8 +132,28 @@ async def read_source_artifact(
 ):
     source = await get_source(session, principal, source_id)
     if source is None:
+        raise HTTPException(404, "Source not found")
+    content = await run_in_threadpool(storage.get_bytes, source.storage_key)
+    return Response(content, media_type="application/octet-stream", headers={
+        "Content-Disposition": "attachment; filename*=UTF-8''" + quote(source.filename, safe=""),
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
+
+
+@router.get("/sources/{source_id}/artifact", response_model=ParseArtifactRead)
+async def read_source_artifact(
+    source_id: UUID,
+    principal: Principal = Depends(get_current_principal),
+    session: AsyncSession = Depends(get_db_session),
+    storage: S3ObjectStorage = Depends(get_storage),
+    artifact_id: UUID | None = None,
+):
+    source = await get_source(session, principal, source_id)
+    if source is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
-    artifact = await latest_artifact(session, principal, source_id)
+    artifact = await latest_artifact(session, principal, source_id, artifact_id)
+    if artifact is None and artifact_id is not None:
+        raise HTTPException(404, "Parse artifact not found")
     if artifact is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

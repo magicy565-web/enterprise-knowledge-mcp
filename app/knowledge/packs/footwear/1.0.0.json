@@ -1,0 +1,517 @@
+{
+  "id": "footwear",
+  "version": "1.0.0",
+  "aliases": [
+    "footwear",
+    "鞋类制造",
+    "鞋厂",
+    "制鞋"
+  ],
+  "categories": {
+    "sneaker": [
+      "sneaker",
+      "运动鞋"
+    ],
+    "sandal": [
+      "sandal",
+      "凉鞋"
+    ],
+    "boot": [
+      "boot",
+      "靴子"
+    ]
+  },
+  "applications": {
+    "running": [
+      "running",
+      "跑步"
+    ],
+    "casual wear": [
+      "casual wear",
+      "日常穿着"
+    ],
+    "workwear": [
+      "workwear",
+      "工作穿着"
+    ]
+  },
+  "fields": [
+    {
+      "field_id": "footwear.moq",
+      "name": "MOQ",
+      "aliases": [
+        "起订量"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "product",
+        "color",
+        "size"
+      ],
+      "priority": "high",
+      "buyer_relevance": "order feasibility",
+      "evidence": [
+        "quotation",
+        "employee confirmation"
+      ],
+      "reviewer": "sales",
+      "refresh_on": "Changes to moq or the supporting quotation",
+      "review_days": 90,
+      "question_zh": "这款鞋每款、每色各需订多少双？不同尺码能否合并起订？",
+      "question": "What is the minimum order per style and colour, and can sizes be mixed?",
+      "units": [
+        "pairs",
+        "双"
+      ],
+      "unit_conversions": {
+        "双": [
+          "pairs",
+          "1"
+        ]
+      }
+    },
+    {
+      "field_id": "footwear.upper",
+      "name": "Upper material",
+      "aliases": [
+        "鞋面材料"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "material selection",
+      "evidence": [
+        "bill of materials",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to upper material or the supporting bill of materials",
+      "review_days": 365,
+      "question_zh": "这款鞋面的材料、等级和成分是什么？",
+      "question": "Which upper material, grade and composition apply to this style?"
+    },
+    {
+      "field_id": "footwear.lining",
+      "name": "Lining material",
+      "aliases": [
+        "内里材料"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "comfort and durability",
+      "evidence": [
+        "bill of materials",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to lining material or the supporting bill of materials",
+      "review_days": 365,
+      "question_zh": "这款、这个配色具体使用哪种内里？",
+      "question": "What lining is used for this model and colourway?"
+    },
+    {
+      "field_id": "footwear.outsole",
+      "name": "Outsole compound",
+      "aliases": [
+        "大底材质"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "traction and durability",
+      "evidence": [
+        "sole specification",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to outsole compound or the supporting sole specification",
+      "review_days": 365,
+      "question_zh": "这个底型使用哪种大底胶料？",
+      "question": "Which outsole compound applies to this outsole code?"
+    },
+    {
+      "field_id": "footwear.last",
+      "name": "Last code",
+      "aliases": [
+        "鞋楦编号"
+      ],
+      "type": "text",
+      "applicability": [
+        "product",
+        "size"
+      ],
+      "priority": "high",
+      "buyer_relevance": "fit",
+      "evidence": [
+        "last register",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to last code or the supporting last register",
+      "review_days": 365,
+      "question_zh": "该尺码段对应的鞋楦编号和楦宽是什么？",
+      "question": "Which last code and width correspond to the graded sizes?"
+    },
+    {
+      "field_id": "footwear.size_range",
+      "name": "Size range",
+      "aliases": [
+        "尺码范围"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "assortment",
+      "evidence": [
+        "size chart",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to size range or the supporting size chart",
+      "review_days": 365,
+      "question_zh": "有哪些尺码和半码，采用哪套尺码制？",
+      "question": "Which sizing system, range and half sizes are available?"
+    },
+    {
+      "field_id": "footwear.construction",
+      "name": "Construction",
+      "aliases": [
+        "成型工艺"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "use suitability",
+      "evidence": [
+        "process sheet",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to construction or the supporting process sheet",
+      "review_days": 365,
+      "question_zh": "鞋面和大底采用什么结合工艺？",
+      "question": "How is the upper attached to the sole for this model?"
+    },
+    {
+      "field_id": "footwear.sample_time",
+      "name": "Sample lead time",
+      "aliases": [
+        "打样周期"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "launch timing",
+      "evidence": [
+        "sample schedule",
+        "employee confirmation"
+      ],
+      "reviewer": "development",
+      "refresh_on": "Changes to sample lead time or the supporting sample schedule",
+      "review_days": 365,
+      "question_zh": "从图稿确认到首个实物样品需要多少天？",
+      "question": "How long from approved artwork to the first physical sample?",
+      "units": [
+        "days",
+        "天"
+      ],
+      "unit_conversions": {
+        "天": [
+          "days",
+          "1"
+        ]
+      }
+    },
+    {
+      "field_id": "footwear.sample_fee",
+      "name": "Sample fee",
+      "aliases": [
+        "打样费用"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "product"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "development cost",
+      "evidence": [
+        "sample quotation",
+        "employee confirmation"
+      ],
+      "reviewer": "sales",
+      "refresh_on": "Changes to sample fee or the supporting sample quotation",
+      "review_days": 90,
+      "question_zh": "样品费用是多少，币种和退费条件是什么？",
+      "question": "What currency, amount and refund terms apply to samples?",
+      "units": [
+        "USD",
+        "CNY"
+      ]
+    },
+    {
+      "field_id": "footwear.production_time",
+      "name": "Production lead time",
+      "aliases": [
+        "生产周期"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "delivery planning",
+      "evidence": [
+        "production schedule",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to production lead time or the supporting production schedule",
+      "review_days": 365,
+      "question_zh": "样品确认、备料完成后，到出货需要多久？",
+      "question": "How long after sample approval and material booking until dispatch?",
+      "units": [
+        "days",
+        "天"
+      ],
+      "unit_conversions": {
+        "天": [
+          "days",
+          "1"
+        ]
+      }
+    },
+    {
+      "field_id": "footwear.color_matching",
+      "name": "Colour matching",
+      "aliases": [
+        "配色方法"
+      ],
+      "type": "text",
+      "applicability": [
+        "color"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "appearance acceptance",
+      "evidence": [
+        "approved colour card",
+        "employee confirmation"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to colour matching or the supporting approved colour card",
+      "review_days": 365,
+      "question_zh": "这个配色以哪份色卡和批准样为准？",
+      "question": "Which colour reference and approval sample govern this colourway?"
+    },
+    {
+      "field_id": "footwear.widths",
+      "name": "Width options",
+      "aliases": [
+        "鞋宽"
+      ],
+      "type": "text",
+      "applicability": [
+        "product",
+        "size"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "fit",
+      "evidence": [
+        "fit sheet",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to width options or the supporting fit sheet",
+      "review_days": 365,
+      "question_zh": "这个鞋楦能提供哪些宽度？",
+      "question": "Which widths are available on the selected last?"
+    },
+    {
+      "field_id": "footwear.grading",
+      "name": "Grading rules",
+      "aliases": [
+        "放码规则"
+      ],
+      "type": "text",
+      "applicability": [
+        "product",
+        "size"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "fit consistency",
+      "evidence": [
+        "grading sheet",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to grading rules or the supporting grading sheet",
+      "review_days": 365,
+      "question_zh": "放码以哪个尺码为基准，各档差是多少？",
+      "question": "Which base size and grading increments are used?"
+    },
+    {
+      "field_id": "footwear.adhesion",
+      "name": "Bond strength test",
+      "aliases": [
+        "粘合强度测试"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "bond reliability",
+      "evidence": [
+        "test report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to bond strength test or the supporting test report",
+      "review_days": 365,
+      "question_zh": "这组面底组合采用什么粘合强度测试，报告编号是什么？",
+      "question": "Which bond test method and report apply to this upper and sole combination?"
+    },
+    {
+      "field_id": "footwear.flexing",
+      "name": "Flex test",
+      "aliases": [
+        "耐折测试"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "service life",
+      "evidence": [
+        "test report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to flex test or the supporting test report",
+      "review_days": 365,
+      "question_zh": "耐折试验的条件、次数和结果分别是什么？",
+      "question": "Which flex test conditions, cycle count and result were recorded?"
+    },
+    {
+      "field_id": "footwear.abrasion",
+      "name": "Outsole abrasion",
+      "aliases": [
+        "大底耐磨"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "wear resistance",
+      "evidence": [
+        "test report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to outsole abrasion or the supporting test report",
+      "review_days": 365,
+      "question_zh": "这款大底的耐磨测试采用哪种方法，结果是多少？",
+      "question": "Which abrasion method and result cover this compound?"
+    },
+    {
+      "field_id": "footwear.restricted_substances",
+      "name": "Restricted substances",
+      "aliases": [
+        "限用物质"
+      ],
+      "type": "text",
+      "applicability": [
+        "product",
+        "color"
+      ],
+      "priority": "high",
+      "buyer_relevance": "market access",
+      "evidence": [
+        "lab report"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to restricted substances or the supporting lab report",
+      "review_days": 365,
+      "question_zh": "化学测试报告覆盖哪些材料、颜色和批次？",
+      "question": "Which material and colour lots are covered by the chemical test report?"
+    },
+    {
+      "field_id": "footwear.tooling",
+      "name": "Tooling ownership",
+      "aliases": [
+        "模具归属"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "tooling risk",
+      "evidence": [
+        "tooling agreement",
+        "employee confirmation"
+      ],
+      "reviewer": "sales",
+      "refresh_on": "Changes to tooling ownership or the supporting tooling agreement",
+      "review_days": 90,
+      "question_zh": "模具归谁所有，有哪些复用限制？",
+      "question": "Who owns the tooling and what reuse restrictions apply?"
+    },
+    {
+      "field_id": "footwear.packing",
+      "name": "Pair packing",
+      "aliases": [
+        "鞋对包装"
+      ],
+      "type": "text",
+      "applicability": [
+        "product",
+        "size"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "logistics",
+      "evidence": [
+        "packing instruction",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to pair packing or the supporting packing instruction",
+      "review_days": 365,
+      "question_zh": "鞋对、尺码组合和外箱唛头如何标识？",
+      "question": "How are pairs, sizes and carton assortments labelled?"
+    },
+    {
+      "field_id": "footwear.inspection",
+      "name": "Final inspection",
+      "aliases": [
+        "成品检验"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "shipment acceptance",
+      "evidence": [
+        "inspection plan",
+        "employee confirmation"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to final inspection or the supporting inspection plan",
+      "review_days": 365,
+      "question_zh": "出货验收采用什么抽样方案和缺陷判定规则？",
+      "question": "What lot sampling and defect criteria govern release?"
+    }
+  ]
+}

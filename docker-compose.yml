@@ -80,7 +80,9 @@ services:
     networks: [ekmcp]
 
   docling:
-    image: quay.io/docling-project/docling-serve-cpu:v1.42.0
+    build:
+      context: .
+      dockerfile: Dockerfile.docling
     profiles: ["docling"]
     restart: unless-stopped
     environment:

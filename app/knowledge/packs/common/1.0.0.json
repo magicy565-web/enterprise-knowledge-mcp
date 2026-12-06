@@ -1,0 +1,179 @@
+{
+  "id": "common",
+  "version": "1.0.0",
+  "aliases": [],
+  "categories": {},
+  "applications": {},
+  "fields": [
+    {
+      "field_id": "common.legal_name",
+      "name": "Legal name",
+      "aliases": [
+        "企业名称"
+      ],
+      "type": "text",
+      "applicability": [
+        "company"
+      ],
+      "priority": "high",
+      "buyer_relevance": "supplier qualification",
+      "evidence": [
+        "registration record",
+        "employee confirmation"
+      ],
+      "reviewer": "management",
+      "refresh_on": "Changes to legal name or the supporting registration record",
+      "review_days": 365,
+      "question_zh": "签订采购合同的企业全称是什么？",
+      "question": "Which legal entity signs the purchase contract?"
+    },
+    {
+      "field_id": "common.factory_location",
+      "name": "Factory location",
+      "aliases": [
+        "工厂地址"
+      ],
+      "type": "text",
+      "applicability": [
+        "company"
+      ],
+      "priority": "high",
+      "buyer_relevance": "site qualification",
+      "evidence": [
+        "site record",
+        "employee confirmation"
+      ],
+      "reviewer": "management",
+      "refresh_on": "Changes to factory location or the supporting site record",
+      "review_days": 365,
+      "question_zh": "这笔订单由哪个生产基地承接？",
+      "question": "Which site will produce the order?"
+    },
+    {
+      "field_id": "common.markets",
+      "name": "Export markets",
+      "aliases": [
+        "出口市场"
+      ],
+      "type": "text",
+      "applicability": [
+        "company"
+      ],
+      "priority": "normal",
+      "buyer_relevance": "market experience",
+      "evidence": [
+        "shipment record",
+        "employee confirmation"
+      ],
+      "reviewer": "sales",
+      "refresh_on": "Changes to export markets or the supporting shipment record",
+      "review_days": 90,
+      "question_zh": "哪些出口市场有可提供的出货记录？",
+      "question": "Which export markets can the sales team document?"
+    },
+    {
+      "field_id": "common.capacity",
+      "name": "Monthly capacity",
+      "aliases": [
+        "月产能"
+      ],
+      "type": "quantity",
+      "applicability": [
+        "site"
+      ],
+      "priority": "high",
+      "buyer_relevance": "delivery planning",
+      "evidence": [
+        "capacity sheet",
+        "employee confirmation"
+      ],
+      "reviewer": "production",
+      "refresh_on": "Changes to monthly capacity or the supporting capacity sheet",
+      "review_days": 365,
+      "question_zh": "月产能对应哪个厂区、哪些产品组合，单位是什么？",
+      "question": "Which site and product mix does the monthly capacity cover?",
+      "units": [
+        "pairs/month",
+        "双/月",
+        "m2/month",
+        "平方米/月"
+      ],
+      "unit_conversions": {
+        "双/月": [
+          "pairs/month",
+          "1"
+        ],
+        "平方米/月": [
+          "m2/month",
+          "1"
+        ]
+      }
+    },
+    {
+      "field_id": "common.quality_control",
+      "name": "Quality control",
+      "aliases": [
+        "质量控制"
+      ],
+      "type": "text",
+      "applicability": [
+        "site"
+      ],
+      "priority": "high",
+      "buyer_relevance": "quality assurance",
+      "evidence": [
+        "inspection procedure",
+        "employee confirmation"
+      ],
+      "reviewer": "quality",
+      "refresh_on": "Changes to quality control or the supporting inspection procedure",
+      "review_days": 365,
+      "question_zh": "该厂区有哪些检验环节，可以查看哪些记录？",
+      "question": "Which inspection stages and records cover this site?"
+    },
+    {
+      "field_id": "common.category",
+      "name": "Product category",
+      "aliases": [
+        "产品分类"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "product selection",
+      "evidence": [
+        "product sheet",
+        "employee confirmation"
+      ],
+      "reviewer": "sales",
+      "refresh_on": "Changes to product category or the supporting product sheet",
+      "review_days": 90,
+      "question_zh": "买家应按哪个产品类别和型号查找该产品？",
+      "question": "Which catalogue category and model should buyers use?"
+    },
+    {
+      "field_id": "common.application",
+      "name": "Application",
+      "aliases": [
+        "应用场景"
+      ],
+      "type": "text",
+      "applicability": [
+        "product"
+      ],
+      "priority": "high",
+      "buyer_relevance": "end-use suitability",
+      "evidence": [
+        "product sheet",
+        "employee confirmation"
+      ],
+      "reviewer": "technical",
+      "refresh_on": "Changes to application or the supporting product sheet",
+      "review_days": 365,
+      "question_zh": "规格书明确支持哪些用途？",
+      "question": "Which applications are supported by the product specification?"
+    }
+  ]
+}
